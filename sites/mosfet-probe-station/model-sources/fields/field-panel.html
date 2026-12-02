@@ -1,0 +1,30 @@
+<section class="field-reference" aria-label="Quantitative silicon drift-region reference">
+  <div class="fr-setup">
+    <label>Reference section<select data-fr="case"><option value="blocking">Superjunction under blocking bias</option><option value="transport">Conducting n-type drift region</option></select></label>
+    <label><span data-fr="geometry-title">P-pillar width</span><select data-fr="geometry"></select></label>
+    <label>Map quantity<select data-fr="quantity"></select></label>
+  </div>
+  <div class="fr-body">
+    <figure class="fr-figure">
+      <svg data-fr="map" viewBox="0 0 396 402" tabindex="0" role="img" aria-label="Silicon field map. Click, drag or use arrow keys to move the physical probe."></svg>
+      <figcaption class="fr-figcap"><span data-fr="legend-label"></span><span class="fr-colorbar" data-fr="colorbar"></span><span data-fr="legend-values"></span></figcaption>
+    </figure>
+    <div class="fr-side">
+      <div class="fr-bias">
+        <label><span data-fr="bias-title"></span><span class="fr-number"><input type="number" step="1" data-fr="bias-number"><span data-fr="bias-unit"></span></span></label>
+        <input data-fr="bias" type="range" aria-label="Reference drain bias"><p data-fr="bias-grid"></p>
+      </div>
+      <div class="fr-probe">
+        <h3>Physical probe</h3>
+        <div class="fr-position"><label>Lateral x <output data-fr="x-val"></output><input type="range" min="0" max="6.4" step=".025" aria-label="Lateral probe position in micrometers" data-fr="x"></label>
+        <label>Depth z <output data-fr="z-val"></output><input type="range" min=".025" max="6.375" step=".025" aria-label="Probe depth in micrometers" data-fr="z"></label></div>
+        <p class="fr-location" data-fr="location"></p>
+        <dl data-fr="readout"></dl><p class="fr-note" data-fr="sample-state"></p>
+      </div>
+    </div>
+  </div>
+  <div class="fr-compare"><label><input data-fr="lock" type="checkbox" checked>Lock color scale across geometries and biases</label><button type="button" data-fr="pin">Pin reference</button></div>
+  <p class="fr-reference" data-fr="comparison" hidden></p>
+  <p class="fr-summary" data-fr="summary"></p>
+  <details class="fr-method"><summary>Geometry, boundary conditions and verification</summary><div data-fr="methods"></div></details>
+</section>

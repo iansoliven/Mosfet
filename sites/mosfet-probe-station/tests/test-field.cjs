@@ -1,0 +1,33 @@
+/* Run with node test-field.cjs [path/to/field-reference.js]. Exercises the
+   encoded, shipped probe maps, in addition to the generator's solver tests. */
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const context = vm.createContext({atob});
+const file = process.argv[2] || path.join(__dirname,"../dist/field-reference.js");
+vm.runInContext(fs.readFileSync(file,"utf8"), context);
+const reference = context.FieldReference;
+const sample = (caseId,geometry,bias,x,z)=>reference.probe({caseId,geometry,bias,x,z});
+const close = (a,b,eps)=>assert(Math.abs(a-b)<eps, a + " differs from " + b);
+const electric = sample("blocking",1,60,1.975,3.225);
+const mirror = sample("blocking",1,60,1.225,3.225);
+assert(electric.atNode);
+close(electric.ex,-mirror.ex,1e-9);
+close(electric.phi,mirror.phi,1e-9);
+close(sample("blocking",1,60,1.6,3.225).ex,0,1e-9);
+const low = sample("blocking",1,48,1.975,3.225);
+const high = sample("blocking",1,72,1.975,3.225);
+close((low.phi+high.phi)/2,electric.phi,1e-12);
+const corner = sample("transport",0,.05,2,.05);
+assert(corner.nearCorner && corner.jz===null && corner.field===null);
+const ohmic = sample("transport",2,.05,4,3.2);
+close(ohmic.phi,.025,1e-6);
+close(ohmic.ez,-.078125,1e-9);
+close(ohmic.meanDrainJ,60.081623775,1e-6);
+close(ohmic.areaResistance,.8322,.001);
+const neutral = sample("blocking",3,60,1.25,6.1);
+assert(neutral.analytic && neutral.ez===0 && neutral.phi===60 && neutral.rho===0);
+assert.throws(()=>sample("blocking",3,100,1,2));
+console.log("Field reference probe, domain, transport and symmetry checks passed.");

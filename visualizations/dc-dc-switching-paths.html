@@ -1,0 +1,1862 @@
+<style>
+#converter-bench{
+  --page:#edf1ee;--panel:#fbfcf9;--ink:#162e2b;--muted:#4e6761;--line:#c3d0c8;
+  --deep:#101f22;--deep2:#162a2c;--edge:#304446;--light:#e4eeea;--quiet:#abc0ba;
+  --mint:#99e6b1;--cyan:#6bd7d6;--amber:#f2bb6f;--mono:ui-monospace,"Cascadia Mono","Consolas",monospace;
+  background:var(--page);color:var(--ink);font:400 15px/1.43 "Segoe UI",system-ui,sans-serif;
+  min-height:100vh;isolation:isolate;color-scheme:light
+}
+#converter-bench *,#converter-bench *::before,#converter-bench *::after{box-sizing:border-box}
+#converter-bench h1,#converter-bench h2,#converter-bench h3,#converter-bench p,#converter-bench fieldset{margin:0}
+#converter-bench [hidden]{display:none!important}
+#converter-bench button,#converter-bench input,#converter-bench select{font:inherit}
+#converter-bench button,#converter-bench select{cursor:pointer}
+#converter-bench button{border:1px solid var(--line);border-radius:6px;color:var(--ink);background:var(--panel);padding:.48rem .7rem;min-height:34px;font-size:.88rem;font-weight:600}
+#converter-bench button:disabled{opacity:.45;cursor:default}
+#converter-bench button:hover:not(:disabled){filter:brightness(.94)}
+#converter-bench :focus-visible{outline:3px solid #1f9b96;outline-offset:3px}
+#converter-bench select{border:1px solid var(--line);background:var(--panel);border-radius:6px;min-height:35px;padding:.32rem .4rem;color:var(--ink)}
+#converter-bench h2{font-size:1.24rem;font-weight:650;letter-spacing:-.025em}
+#converter-bench h3{font-size:1rem;font-weight:650}
+#converter-bench .mast{background:#112824;color:#e0f0e5;border-bottom:1px solid #23403a}
+#converter-bench .mast-inner,#converter-bench .bench-main{width:min(100%,1352px);margin:auto;padding-inline:clamp(12px,3.2vw,46px)}
+#converter-bench .mast-inner{display:flex;justify-content:space-between;align-items:center;min-height:48px;gap:1rem}
+#converter-bench .brand{display:flex;align-items:center;gap:.34rem;letter-spacing:.018em;font-size:1.02rem;font-weight:690}
+#converter-bench .brand>span:last-child{font-weight:400;color:#d3e3da}
+#converter-bench .brandmark{height:25px;width:30px;display:inline-flex;align-items:center;justify-content:center;margin-right:5px;border-radius:5px;background:#b9e9bb}
+#converter-bench .brandmark svg{width:24px;height:24px;fill:none;stroke:#174239;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#converter-bench .mast-link{background:transparent;border:0;color:#d7e7df;display:inline-flex;gap:.4rem;align-items:center;font-size:.82rem}
+#converter-bench .mast-actions{display:flex;align-items:center;gap:clamp(6px,2vw,22px)}
+#converter-bench .mast-actions a{color:#b9e9bb;font-size:.82rem;font-weight:600;text-underline-offset:3px}
+#converter-bench .info-icon{font-family:serif;border:1px solid currentColor;border-radius:50%;width:15px;height:15px;line-height:13px;text-align:center}
+#converter-bench .bench-main{padding-block:clamp(17px,2vw,30px) 32px;display:grid;gap:16px}
+#converter-bench .intro{display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-bottom:2px}
+#converter-bench .intro h1{font-size:clamp(1.95rem,3.3vw,3.2rem);font-weight:645;letter-spacing:-.065em;line-height:1.06}
+#converter-bench .intro p,#converter-bench .section-heading p,#converter-bench .experiments p{color:var(--muted);margin-top:5px}
+#converter-bench .topology{padding:3px;background:#e0e8e2;border:1px solid var(--line);border-radius:8px;display:flex;flex-wrap:wrap;gap:2px;max-width:100%}
+#converter-bench .topology button{border:0;background:transparent;padding:.42rem .68rem;min-height:31px;font-size:.84rem;color:#38504c}
+#converter-bench .topology button[aria-pressed=true]{background:#183c35;color:#eefff3}
+#converter-bench .upper{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,.355fr);gap:16px;align-items:stretch}
+#converter-bench .instrument,#converter-bench .light-panel{border-radius:13px;overflow:hidden;min-width:0}
+#converter-bench .instrument{background:var(--deep);color:var(--light);border:1px solid #27413e;color-scheme:dark}
+#converter-bench .light-panel{background:var(--panel);border:1px solid var(--line)}
+#converter-bench .schem-panel{display:flex;flex-direction:column}
+#converter-bench .schem-head,#converter-bench .scope-head,#converter-bench .setup-head,#converter-bench .section-heading,#converter-bench .notes-head{display:flex;justify-content:space-between;align-items:center;gap:.65rem;flex-wrap:wrap}
+#converter-bench .schem-head{padding:15px 20px 4px}
+#converter-bench .eyeline,#converter-bench .slope span{display:block;color:var(--quiet);font:500 .7rem/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+#converter-bench .schem-head h2{font-size:1.36rem;margin-top:2px}
+#converter-bench .stage-readouts{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;color:var(--quiet);font:.69rem var(--mono)}
+#converter-bench .stage-readouts b{color:var(--light);font:600 .88rem var(--mono);margin-left:2px}
+#converter-bench .phase-label{color:var(--mint);font:600 .8rem var(--mono);border:1px solid #456854;background:#1e372e;border-radius:5px;padding:.38rem .6rem}
+#converter-bench .phase-label[data-mode=off]{color:#81d7e5;background:#17343c;border-color:#365f65}
+#converter-bench .phase-label[data-mode=idle]{color:var(--amber);background:#382f20;border-color:#67513b}
+#converter-bench .phase-label[data-mode=dead]{color:#ffca88;background:#392c1c;border-color:#766040}
+#converter-bench .schematic-area{background-image:radial-gradient(circle,#385053 1px,transparent 1px);background-size:16px 16px;margin:2px 15px;flex:1;display:grid;align-content:center}
+#converter-bench #circuit{display:block;width:100%;height:202px;overflow:visible}
+#converter-bench #circuit text{fill:#e0ebe8;stroke:none;font:600 13px var(--mono)}
+#converter-bench #circuit .net-text{fill:#bacfc7;font-size:12px}
+#converter-bench #circuit .node-text{fill:#83beb3;font-size:11px}
+#converter-bench #circuit .wire{color:#788d8c;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#converter-bench #circuit .wire.inductor{color:var(--mint);stroke-width:2.35}
+#converter-bench #circuit .wire.capacitor{color:var(--amber);stroke-width:2.35}
+#converter-bench #circuit .flow-arrow{stroke-width:2.8}
+#converter-bench #circuit .junction{fill:currentColor;stroke:none}
+#converter-bench #circuit .hitbox{fill:transparent;stroke:transparent;stroke-width:1.5;cursor:crosshair}
+#converter-bench #circuit [data-probe]{cursor:crosshair}
+#converter-bench #circuit [data-probe]:hover .hitbox,#converter-bench #circuit [data-probe]:focus .hitbox,#converter-bench #circuit [data-probe].selected .hitbox{stroke:#91c6c0;stroke-dasharray:3 3}
+#converter-bench .probe-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1rem;padding:3px 19px 11px;color:var(--quiet);font-size:.77rem;min-height:33px}
+#converter-bench .keyline{display:inline-flex;align-items:center;gap:6px}
+#converter-bench .keyline::before{content:"";height:2px;width:16px;background:var(--mint)}
+#converter-bench .key-cap::before{background:var(--amber)}
+#converter-bench .key-body::before{background:#ffa7a1}
+#converter-bench .probe-hint{margin-left:auto}
+#converter-bench .drive-bar{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;border-block:1px solid var(--line);padding:9px 0}
+#converter-bench .drive-bar label{display:inline-flex;align-items:center;gap:7px;font-size:.83rem;font-weight:600}
+#converter-bench .drive-bar select{font-size:.83rem}
+#converter-bench .drive-bar .number{width:81px}
+#converter-bench .drive-bar button{min-height:31px;padding:.28rem .65rem}
+#converter-bench .drive-bar p{flex:1;min-width:180px;font-size:.8rem;color:var(--muted)}
+#converter-bench #circuit .fet-gate,#converter-bench #circuit .fet-channel,#converter-bench #circuit .fet-body{stroke:#71888b;stroke-width:1.5}
+#converter-bench #circuit .fet-gate.active,#converter-bench #circuit .fet-channel.active{stroke:#a6eac0;stroke-width:2.5}
+#converter-bench #circuit .fet-body.active{stroke:#ffa7a1;stroke-width:2.8}
+#converter-bench .loop-monitor{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px;border-top:1px solid var(--edge);padding:8px 19px;color:#d5e6df;background:#182e2b}
+#converter-bench .loop-monitor>strong{color:#ade5bc;font-size:.8rem}
+#converter-bench .loop-monitor span{font:.71rem var(--mono);color:#bdd0c8}
+#converter-bench .loop-monitor b{font:.83rem var(--mono);color:#f3faf4;white-space:nowrap}
+#converter-bench .probe-bar button{padding:.1rem .45rem;min-height:25px;font-size:.76rem}
+#converter-bench .phase-explain{margin-top:auto;padding:12px 19px 14px;display:flex;align-items:center;justify-content:space-between;gap:1rem;background:var(--deep2);border-top:1px solid var(--edge)}
+#converter-bench .phase-copy p{font-size:.86rem;color:#c4d4cf;margin-top:2px;line-height:1.45;min-height:2.9em}
+#converter-bench .slope{flex:none;text-align:right}
+#converter-bench .slope strong{color:var(--mint);font:600 1.02rem var(--mono);white-space:nowrap}
+#converter-bench .slope small{display:block;color:#b3c6bf;font:.72rem var(--mono);margin-top:3px}
+#converter-bench .setup{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+#converter-bench .setup-head{margin-bottom:2px}
+#converter-bench .status{font:.75rem var(--mono);color:#526762;display:flex;align-items:center;gap:6px}
+#converter-bench .status::before{content:"";width:7px;height:7px;border-radius:50%;background:#879690}
+#converter-bench .status.running::before{background:#248149}
+#converter-bench .field{display:grid;gap:4px;min-width:0}
+#converter-bench .field>span:first-child,#converter-bench .speed-field>label,#converter-bench .mode-field,#converter-bench .event-line>label{font-weight:600;font-size:.82rem}
+#converter-bench .field-help{color:var(--muted);font-size:.8rem;min-height:2.55em;line-height:1.35}
+#converter-bench .start-edge{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;font-size:.78rem;color:var(--muted)}
+#converter-bench .start-edge select{font-size:.78rem;min-height:28px}
+#converter-bench .speed-field{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#converter-bench .speed-edit{display:inline-flex;align-items:center;gap:4px;font:.76rem var(--mono);color:var(--muted)}
+#converter-bench .speed-edit input{width:58px;border:1px solid var(--line);border-radius:4px;padding:3px;color:var(--ink);font:600 .86rem var(--mono)}
+#converter-bench input[type=range]{accent-color:#286751;width:100%;margin:0;cursor:pointer;min-height:15px}
+#converter-bench .range-ends,#converter-bench .run-readout{display:flex;justify-content:space-between;align-items:center;gap:.6rem;color:var(--muted);font:.7rem var(--mono)}
+#converter-bench .range-ends{margin-top:-4px}
+#converter-bench .run-actions{display:flex;gap:6px;margin-top:auto;padding-top:5px}
+#converter-bench .run-actions button{flex:1}
+#converter-bench .primary{background:#1d503f;border-color:#1d503f;color:#f6fff6}
+#converter-bench .primary span{font-size:.7em;margin-right:4px}
+#converter-bench .run-readout{font-family:inherit;font-size:.75rem;border-top:1px solid #dae2dc;padding-top:8px}
+#converter-bench .run-readout b{font:.76rem var(--mono);color:var(--ink);margin-left:3px}
+#converter-bench .custom-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#converter-bench .custom-grid .field>span:first-child{font-size:.74rem}
+#converter-bench .scope-head{padding:13px 17px 10px}
+#converter-bench .scope-name,#converter-bench .scope-controls,#converter-bench .scope-tools,#converter-bench .tool-block,#converter-bench .cursor-strip,#converter-bench .channel-tray{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#converter-bench .scope-name{gap:8px}
+#converter-bench .scope-icon{color:var(--mint);font:1.85rem/1 var(--mono)}
+#converter-bench .instrument button,#converter-bench .instrument select{background:#1c3032;border:1px solid #3a5051;color:var(--light);min-height:29px;border-radius:5px;font-size:.77rem;padding:.23rem .56rem}
+#converter-bench .instrument button[aria-pressed=true]{background:#b2e6bf;border-color:#b2e6bf;color:#14372b}
+#converter-bench .scope-controls label,#converter-bench .cursor-strip label{display:inline-flex;align-items:center;gap:7px;color:var(--quiet);font-size:.77rem}
+#converter-bench .scope-canvas-wrap{min-width:0;background:#122225}
+#converter-bench #scope-plot{width:100%;height:284px;display:block;touch-action:none;cursor:crosshair}
+#converter-bench #scope-plot.panning{cursor:grab}
+#converter-bench .scope-tools{padding:9px 16px 5px;justify-content:space-between}
+#converter-bench .cursor-strip{border-top:1px solid var(--edge);margin:6px 16px 0;padding-top:8px;gap:.4rem 1.25rem;min-height:27px;color:#d5e3dd;font:.76rem var(--mono)}
+#converter-bench .cursor-strip label{margin-left:auto;font-family:"Segoe UI",sans-serif}
+#converter-bench .scope-help{padding:4px 16px 11px;color:#a8bbb5;font-size:.74rem}
+#converter-bench .channel-tray{border-block:1px solid var(--edge);padding:8px 16px}
+#converter-bench .channel-tray label{color:var(--light);font-size:.78rem;display:flex;align-items:center;gap:4px;margin-right:6px}
+#converter-bench .channel-tray input{accent-color:#8edbac}
+#converter-bench .settings{padding:16px 19px}
+#converter-bench .section-heading p,#converter-bench .experiments p{font-size:.85rem}
+#converter-bench .mode-field{display:flex;align-items:center;gap:.55rem}
+#converter-bench .setting-groups{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:10px;margin:14px 0 10px}
+#converter-bench .setting-groups fieldset,#converter-bench .tuning{min-width:0;padding:10px 12px 12px;border:1px solid var(--line);border-radius:7px}
+#converter-bench legend,#converter-bench .tuning summary{font-size:.84rem;font-weight:650;color:#244b3e}
+#converter-bench legend{padding:0 4px}
+#converter-bench .settings-grid{display:grid;gap:.5rem .75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));align-items:end}
+#converter-bench .load-fields{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+#converter-bench .load-fields select{min-width:0;width:100%;font-size:.84rem}
+#converter-bench .tuning{margin:0 0 10px;background:#f0f5f0}
+#converter-bench .tuning summary{cursor:pointer}
+#converter-bench .tuning .settings-grid{margin-top:9px}
+#converter-bench .tuning .number>span{white-space:nowrap}
+#converter-bench .settings .model-help{margin:6px 0 0;color:var(--muted);font-size:.77rem}
+#converter-bench .setting-note{align-items:center}
+#converter-bench .scope-ref{display:inline-flex;align-items:center;gap:6px;margin-left:12px}
+#converter-bench .scope-ref::before{content:"";width:20px;border-bottom:1px dashed #ccc1e4}
+#converter-bench .number{display:flex;align-items:center;background:white;color:var(--muted);border:1px solid var(--line);border-radius:5px;min-height:33px;padding:0 .48rem;gap:3px;font:.76rem var(--mono)}
+#converter-bench .number input{color:var(--ink);width:100%;min-width:0;border:0;background:transparent;padding:5px 0;font:.9rem var(--mono)}
+#converter-bench .number:focus-within{outline:2px solid #3f8981}
+#converter-bench .number input:focus{outline:none}
+#converter-bench .setting-note{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.79rem}
+#converter-bench #limit-note:not(:empty){font-weight:650;color:#905410}
+#converter-bench .experiments{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin-top:14px;padding-top:12px}
+#converter-bench .experiment-buttons{display:flex;gap:5px;flex-wrap:wrap}
+#converter-bench .experiment-buttons button{font-size:.8rem}
+#converter-bench .event-line{margin-top:12px;display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}
+#converter-bench .event-line select{font-size:.8rem;min-height:29px;max-width:100%}
+#converter-bench .notification:empty{display:none}
+#converter-bench .notification{font-size:.85rem;color:var(--muted)}
+#converter-bench dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:21px;width:min(580px,94vw);max-height:85vh;line-height:1.5}
+#converter-bench dialog::backdrop{background:#0c1c20a6}
+#converter-bench dialog h3{margin-top:1rem}
+#converter-bench dialog p{margin-top:.35rem;font-size:.9rem}
+#converter-bench .references{display:flex;flex-wrap:wrap;gap:.7rem}
+#converter-bench a{color:#226753}
+#converter-bench .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:780px){
+ #converter-bench .setting-groups{grid-template-columns:1fr 1fr}
+ #converter-bench .group-power{grid-column:1/-1}
+ #converter-bench .upper{grid-template-columns:minmax(0,1.45fr) minmax(213px,1fr);gap:10px}
+ #converter-bench .schem-head,#converter-bench .setup{padding-inline:12px}
+ #converter-bench .phase-explain{align-items:start;gap:.4rem;flex-direction:column}
+ #converter-bench .slope{display:flex;gap:.5rem;align-items:center}
+ #converter-bench .probe-hint{margin-left:0}
+ #converter-bench .schematic-area{margin-inline:5px}
+}
+@media(max-width:610px){
+ #converter-bench .drive-bar>label:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);width:min(100%,340px)}
+ #converter-bench #rectifier{min-width:0;width:100%}
+ #converter-bench .setting-groups{grid-template-columns:1fr}
+ #converter-bench .upper{grid-template-columns:1fr}
+ #converter-bench .setup{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:12px}
+ #converter-bench .setup-head,#converter-bench .start-edge,#converter-bench .custom-grid,#converter-bench .run-actions,#converter-bench .run-readout,#converter-bench .speed-field,#converter-bench #speed-slider,#converter-bench .range-ends{grid-column:1/-1}
+ #converter-bench .field-help{min-height:0}
+ #converter-bench .schematic-area{margin-inline:4px}
+ #converter-bench .topology button{font-size:.78rem;padding:.36rem .48rem}
+ #converter-bench .phase-copy p{font-size:.83rem}
+ #converter-bench .cursor-strip label{margin-left:0}
+ #converter-bench .bench-main{gap:10px}
+ #converter-bench .scope-tools,#converter-bench .scope-head,#converter-bench .settings{padding-inline:10px}
+}
+@media(max-width:370px){
+ #converter-bench .load-fields{grid-template-columns:1fr}
+}
+</style>
+<div id="converter-bench">
+  <header class="mast">
+    <div class="mast-inner"><div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 19h6l4-10 6 16 4-11h6"/></svg></span>MOSFET <span>Review</span></div>
+    <nav class="mast-actions" aria-label="Bench tools"><a href="#pwm-controller">PWM &amp; load</a><button id="notes-open" class="mast-link" type="button"><span class="info-icon" aria-hidden="true">i</span> Model notes</button></nav></div>
+  </header>
+  <main class="bench-main">
+    <div class="intro">
+      <div><h1>Converter bench</h1><p>Follow the current path. Probe a waveform to inspect the circuit at that instant.</p></div>
+      <fieldset class="topology" id="topology" aria-label="Converter topology">
+        <button type="button" data-kind="buck" aria-pressed="true">Buck</button>
+        <button type="button" data-kind="boost" aria-pressed="false">Boost</button>
+        <button type="button" data-kind="inverting" aria-pressed="false">Inverting buck–boost</button>
+        <button type="button" data-kind="bridge" aria-pressed="false">Four-switch buck–boost</button>
+      </fieldset>
+    </div>
+    <div class="drive-bar" aria-label="Rectifier and gate timing">
+      <label>Rectification <select id="rectifier"><option value="diode">Diode · D1</option><option value="forced">Synchronous FETs · forced PWM</option><option value="emulate">Synchronous FETs · diode emulation</option></select></label>
+      <label id="dead-field" hidden><span>Dead time</span><span class="number"><input id="setting-deadNs" data-setting="deadNs" type="number" min="0" max="200" step="any" required><span>ns</span></span></label>
+      <button id="handoff" type="button" title="Place cursors at Q1 turn-off and Q2 turn-on" hidden>Measure dead time</button>
+      <p id="rectifier-help"></p>
+    </div>
+    <div class="upper">
+      <section class="schem-panel instrument" aria-labelledby="schem-heading">
+        <div class="schem-head"><div><span class="eyeline" id="topology-type">Positive step-down</span><h2 id="schem-heading">Power stage</h2></div><div class="stage-readouts"><span>VIN <b id="diagram-vin">12 V</b></span><span>VOUT <b id="diagram-vout">5 V</b></span><span id="phase-label" class="phase-label">Q1 on</span></div></div>
+        <div class="schematic-area"><svg id="circuit" role="group" aria-label="Interactive schematic. Select a component to probe its current or voltage."></svg></div>
+        <div class="probe-bar" id="probe-bar"><span class="keyline key-current">Inductor path</span><span class="keyline key-cap">Capacitor branch</span><span class="probe-hint">Select a component to probe</span></div>
+        <div id="loop-monitor" class="loop-monitor" hidden><strong id="loop-name">Voltage loop</strong><span>Set <b id="loop-set">—</b></span><span>Sampled <b id="loop-sample">—</b></span><span>Error <b id="loop-error">—</b></span><span>Duty <b id="loop-duty">—</b></span></div>
+        <div class="phase-explain"><div class="phase-copy"><h3 id="phase-title">Inductor charging</h3><p id="phase-body"></p></div><div class="slope"><span>Inductor slope</span><strong id="slope-value">—</strong><small id="slope-formula"></small></div></div>
+      </section>
+      <section class="setup light-panel" aria-labelledby="run-heading">
+        <div class="setup-head"><h2 id="run-heading">Run setup</h2><span class="status" id="run-status">Paused</span></div>
+        <label class="field" for="start-state"><span>Start from</span><select id="start-state"><option value="steady">Steady state</option><option value="cold">Cold start</option><option value="custom">Custom state</option><option value="cursor">Scope cursor</option></select></label>
+        <p class="field-help" id="start-help"></p>
+        <label class="start-edge" id="start-edge-row"><span>Starting PWM edge</span><select id="start-edge" aria-label="Starting PWM edge"><option value="period">Period boundary</option><option value="off">Q1 turn-off command</option></select></label>
+        <div id="custom-state" class="custom-grid" hidden>
+          <label class="field"><span>Inductor current</span><span class="number"><input id="initial-i" type="number" step="any" value="0"><span>A</span></span></label>
+          <label class="field"><span>Capacitor voltage</span><span class="number"><input id="initial-v" type="number" step="any" value="0"><span>V</span></span></label>
+          <label class="field"><span>PWM phase</span><span class="number"><input id="initial-phase" type="number" min="0" max="99.99" step="any" value="0"><span>%</span></span></label>
+        </div>
+        <div class="speed-field"><label for="speed">Playback speed</label><span class="speed-edit"><input id="speed" type="number" aria-label="Playback speed in switching cycles per second" min=".1" max="256" step="any" value="2"><span>cycles/s</span></span></div>
+        <input type="range" id="speed-slider" min="0" max="100" step="0.1" aria-label="Playback speed, logarithmic scale">
+        <div class="range-ends"><span>0.1 cycles/s</span><span>256 cycles/s</span></div>
+        <div class="run-actions"><button class="primary" id="start-run" type="button"><span aria-hidden="true">▶</span> Start run</button><button class="secondary" id="pause" type="button">Resume</button></div>
+        <div class="run-readout"><span>Electrical time <b id="run-time">0 µs</b></span><span>Cycle <b id="run-cycle">1</b></span></div>
+      </section>
+    </div>
+
+    <section class="scope instrument" aria-labelledby="scope-heading">
+      <div class="scope-head"><div class="scope-name"><span class="scope-icon" aria-hidden="true">∿</span><h2 id="scope-heading">Oscilloscope</h2></div>
+        <div class="scope-controls">
+          <label>Time span <select id="span" aria-label="Scope window in switching cycles"><option value="0.125">⅛ cycle</option><option value="0.25">¼ cycle</option><option value="0.5">½ cycle</option><option value="1">1 cycle</option><option value="2">2 cycles</option><option value="4">4 cycles</option><option value="8" selected>8 cycles</option><option value="16">16 cycles</option><option value="32">32 cycles</option><option value="64">64 cycles</option><option value="128">128 cycles</option></select></label>
+          <button type="button" id="channels-toggle" aria-expanded="false">Channels</button>
+          <button type="button" id="ripple" aria-pressed="false" title="Magnify output ripple around the visible mean in millivolts">Vout ripple</button>
+        </div>
+      </div>
+      <div class="channel-tray" id="channel-tray" hidden></div>
+      <div class="scope-canvas-wrap"><canvas id="scope-plot" tabindex="0" aria-label="Scope traces. Click and drag to freeze and inspect. Shift and drag to pan. Arrow keys move the inspection cursor."></canvas></div>
+      <div id="scope-readings" class="sr" aria-live="off"></div>
+      <div class="scope-tools">
+        <div class="tool-block"><button id="pan" type="button" aria-pressed="false">Pan</button><button id="previous-edge" type="button">Previous edge</button><button id="next-edge" type="button">Next edge</button><button id="next-cycle" type="button">Step cycle</button><button id="latest" type="button" title="Show the latest acquired sample">Latest</button></div>
+        <div class="tool-block"><button id="cursor-a" type="button">Set A</button><button id="cursor-b" type="button">Set B</button><button id="cursor-clear" type="button" aria-label="Clear measurement cursors">Clear</button></div>
+      </div>
+      <div class="cursor-strip"><span id="inspect-time">Inspect</span><span id="measure-readout">Set A and B to measure a trace.</span><label>Measure <select id="measure-signal" aria-label="Measurement channel"></select></label></div>
+      <div class="scope-help">Point to inspect · Drag to freeze and scrub · Shift-drag to pan · Scroll to zoom <span id="scope-ref-key" class="scope-ref" hidden>Dashed lines show setpoints</span></div>
+    </section>
+
+    <section id="pwm-controller" class="settings light-panel" aria-labelledby="settings-heading">
+      <div class="section-heading"><div><h2 id="settings-heading">PWM controller &amp; load</h2><p>Press Enter or leave a field to apply the setting and mark the waveform.</p></div><label class="mode-field">PWM controller <select id="control"><option value="manual">Off · fixed duty</option><option value="cv">On · voltage regulation</option><option value="cc">On · current regulation</option></select></label></div>
+      <div id="settings-fields">
+        <div class="setting-groups">
+          <fieldset class="group-power"><legend>Power stage</legend><div id="power-fields" class="settings-grid"></div></fieldset>
+          <fieldset><legend>Output load</legend><div class="settings-grid load-fields"><label class="field"><span>Load model</span><select id="load-mode"><option value="resistance">Resistor</option><option value="current">Programmed current</option></select></label><div id="load-field"></div></div><p class="model-help" id="load-help"></p></fieldset>
+          <fieldset><legend id="target-heading">Gate drive</legend><div id="target-fields" class="settings-grid"></div></fieldset>
+        </div>
+        <details class="tuning" id="loop-tuning" open hidden><summary>Loop tuning &amp; duty limits</summary><div id="tuning-fields" class="settings-grid"></div><p class="model-help">Kp changes duty in proportion to the sampled error. Ki accumulates error over time. Damping opposes inductor-current excursions. Set a gain to zero to disable its contribution.</p></details>
+      </div>
+      <div class="setting-note"><span id="control-note"></span><span id="limit-note" aria-live="polite"></span></div>
+      <div class="experiments"><div><h3>Try an experiment</h3><p id="experiment-help">Compare the ripple before and after a change.</p></div><div class="experiment-buttons"><button id="double-l" type="button">Double inductance</button><button id="step-load" type="button">Step load ×2</button><button id="light-load" type="button">Enter DCM</button><button id="load-demo" type="button" title="Start a new 64-cycle buck capture with voltage feedback and a programmed load step">Buck load-step demo</button></div></div>
+      <div class="event-line"><label for="events">Capture markers</label><select id="events"><option value="">Jump to a change…</option></select></div>
+    </section>
+    <p id="notice" class="notification" role="status" aria-live="polite"></p>
+  </main>
+  <dialog id="notes"><div class="notes-head"><h2>Model notes</h2><button type="button" id="notes-close" aria-label="Close model notes">Close</button></div>
+    <h3>Electrical model</h3><p>The simulation integrates inductor current and capacitor voltage between gate edges and diode transitions. The output capacitor includes its series resistance. The diode-rectified reference uses ideal devices. In the synchronous circuits, a gated channel uses the selected RDS(on) per MOSFET and an off-state body diode uses the selected forward drop. The model omits gate charge, output capacitance, diode recovery, switching losses and magnetic saturation.</p>
+    <h3>Output load</h3><p>A resistor draws Vout/R throughout each cycle. The programmed-current load models an electronic load with sampled conductance. It divides the current setting by the previous cycle’s mean output-voltage magnitude to set conductance for the next cycle. A load step changes the current command immediately. Below 0.5 V the denominator stays at 0.5 V, so the load current falls toward zero at startup. The scope shows the actual signed current, including ripple.</p>
+    <h3>Synchronous rectification</h3><p>Q2 replaces D1. Its body diode points in the original diode’s direction. A high gate command enables current in either direction through the channel. Forced PWM keeps the rectifier on throughout its drive window. Diode emulation turns it off when forward inductor current reaches zero. In the four-switch converter Q1/Q4 charge the inductor and Q2/Q3 connect it to the output.</p>
+    <p>Each turn-on is delayed by the selected dead time. The outgoing gates turn off at the nominal PWM boundary. Short pulses can disappear. During the gap the sign of the inductor current selects the conducting body diode or diode pair. At zero current a floating four-switch A/B pair is drawn at a common 0 V reference. Set dead time, RDS(on) and body-diode drop to zero to explore ideal complementary switching.</p>
+    <h3>Conduction and signal signs</h3><p>MOSFET drain current includes channel and body-diode current and is positive from drain to source. Body-diode probes measure positive current from source to drain. In a synchronous buck, positive freewheel current therefore gives a negative Q2 drain current. The gate probes show actual logic drive after dead time and zero-current detection. The PWM duty probe shows the controller command before these effects.</p>
+    <p>Output and capacitor voltages are signed relative to ground. Load and capacitor probe currents are positive from the output rail toward ground. Inductor current is positive in the top-rail left-to-right direction, or downward in the inverting circuit. MOSFET currents are positive drain to source. A gate trace shows a logic command on a 0–1 scale.</p>
+    <h3>PWM feedback</h3><p>The controller latches one duty command per period. It adds the periodic operating-point duty, proportional correction, integrated error and adjustable inductor-current damping. The voltage loop compares the target with cycle-averaged output magnitude. When the requested voltage would exceed the output-current setting for the chosen load, the current loop compares that setting with measured cycle-average load current. Current regulation uses the voltage ceiling when the load draws less than the target current. These are average-output controls. Switch peak current can be higher.</p>
+    <p>Kp is in percentage points of duty per volt or ampere. Ki uses the same units per millisecond. Raising the gains can speed recovery or cause ringing and sustained oscillation. Duty is bounded by the selected minimum and maximum, with conditional integration at the rails. Inverting outputs use positive setpoint magnitudes. On the scope, dashed lines show the signed voltage target or ceiling and the programmed-load demand. Duty, gate edges and cursor readings use the same acquisition.</p>
+    <h3>Run and inspect</h3><p>Start run begins a new acquisition from the selected initial state. Resume continues from the selected instant. Editing while paused branches the capture there and previews four more cycles. Live edits take effect at the marker, with a new duty command latched at the next PWM boundary. Playback speed is switching cycles per wall-clock second. The time axis always uses electrical time. Run advances while the page is visible.</p>
+    <p>Hover previews a sample. Click or drag to freeze, use ← or → to move between recorded samples, and Shift-drag to pan. Cursors use full signal values. Ripple view subtracts the visible output mean. The rolling capture retains the most recent 16,000 samples, including both sides of switching edges.</p>
+    <h3>References</h3><p class="references"><a href="https://www.ti.com/lit/an/slva057/slva057.pdf" target="_blank" rel="noreferrer">Buck</a><a href="https://www.ti.com/lit/an/slva061/slva061.pdf" target="_blank" rel="noreferrer">Boost</a><a href="https://www.ti.com/document-viewer/lit/html/SLVAFJ7" target="_blank" rel="noreferrer">Inverting buck–boost</a><a href="https://www.ti.com/lit/an/slyt765/slyt765.pdf" target="_blank" rel="noreferrer">Four-switch buck–boost</a><a href="https://www.analog.com/en/resources/design-notes/synchronous-rectification-aids-lowvoltage-power-supplies.html" target="_blank" rel="noreferrer">Synchronous rectification</a><a href="https://www.ti.com/lit/ml/slup428a/slup428a.pdf" target="_blank" rel="noreferrer">Digital power control</a></p>
+  </dialog>
+</div>
+<script>
+(() => {
+'use strict';
+/* Time is in microseconds, inductance in microhenries, and capacitance in microfarads. */
+const ON = 0, OFF = 1, IDLE = 2, BODY = 3, RECT_BODY = 4;
+const OPEN_DRIVE = 0, MAIN_DRIVE = 1, RECT_DRIVE = 2;
+const SAMPLES = 64, MAX_DUTY = .95, LOAD_KNEE = .5, EPS = 1e-10;
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const polarity = kind => kind === 'inverting' ? -1 : 1;
+const defaults = {
+  buck: { duty: 100 * 5 / 12, target: 5, load: 5, kpV:1.7, kiV:10.5 },
+  boost: { duty: 50, target: 24, load: 24, kpV:.83, kiV:2.65 },
+  inverting: { duty: 40, target: 8, load: 8, kpV:1, kiV:3.8 },
+  bridge: { duty: 40, target: 8, load: 8, kpV:1, kiV:3.8 }
+};
+function defaultConfig(kind) {
+  const values=defaults[kind];
+  return Object.assign({kind,vin:12,freq:500,L:10,C:47,esr:12,amps:2,
+    control:'manual',loadMode:'resistance',loadAmps:1,dutyMin:0,dutyMax:95,
+    rectifier:kind==='bridge'?'forced':'diode',deadNs:40,ron:10,bodyV:.65,
+    kpI:values.kpV*values.load,kiI:values.kiV*values.load,damping:1},values);
+}
+
+function loadResistance(config, voltageMagnitude) {
+  return config.loadMode==='current' ? Math.max(LOAD_KNEE,voltageMagnitude)/config.loadAmps : config.load;
+}
+function makePlant(config, resistance) {
+  const p = Object.assign({}, config);
+  p.T = 1000 / p.freq;
+  p.sync=p.rectifier!=='diode';
+  p.blank=p.sync?p.deadNs/(1000*p.T):0;
+  p.channelR=p.sync?p.ron/1000:0;
+  p.r = p.esr / 1000;
+  p.R = resistance;
+  p.g = resistance / (resistance + p.r);
+  p.sign = polarity(p.kind);
+  p.matrix = [ON, OFF, IDLE, BODY, RECT_BODY].map(mode => {
+    const primary=mode===ON||mode===BODY, transfer=mode===OFF||mode===RECT_BODY;
+    const connected = transfer || (primary && p.kind==='buck');
+    const fromVin = primary || (p.kind==='boost' && transfer);
+    const k = Number(connected);
+    const count=p.kind==='bridge'?2:1;
+    const pathR=mode===ON||mode===OFF ? count*p.channelR : 0;
+    const bodyDrop=p.sync?count*p.bodyV:0;
+    const source=(fromVin?p.vin:0)+(mode===BODY?bodyDrop:mode===RECT_BODY?-bodyDrop:0);
+    return {
+      k, source, pathR,
+      a: -(k*p.g*p.r+pathR) / p.L, b: -k*p.g / p.L, drive: source / p.L,
+      c: k*p.g / p.C, d: -p.g / (resistance*p.C)
+    };
+  });
+  return p;
+}
+function updateLoad(p, u) {
+  const r=loadResistance(p,u);
+  return Math.abs(r-p.R)<=1e-10*p.R ? p : makePlant(p,r);
+}
+function voltage(p, mode, i, v) {
+  return p.g * (v + p.r*p.matrix[mode].k*i);
+}
+// Each rising gate edge is delayed. A pulse shorter than the delay is suppressed.
+function driveAt(p,d,phi) {
+  if(phi<d-1e-12)return phi>=p.blank-1e-12?MAIN_DRIVE:OPEN_DRIVE;
+  return p.sync && phi>=d+p.blank-1e-12?RECT_DRIVE:OPEN_DRIVE;
+}
+function nextDriveEdge(p,d,phi) {
+  if(phi+1e-12<Math.min(d,p.blank))return Math.min(d,p.blank);
+  if(phi+1e-12<d)return d;
+  if(phi+1e-12<d+p.blank)return Math.min(1,d+p.blank);
+  return 1;
+}
+function conduction(p, drive, i, v) {
+  if(drive===MAIN_DRIVE)return ON;
+  if(drive===RECT_DRIVE && p.rectifier==='forced')return OFF;
+  const forward=drive===RECT_DRIVE || !p.sync?OFF:RECT_BODY;
+  const vf=p.matrix[forward], reverse=p.matrix[BODY];
+  const isolated=p.g*v;
+  const forwardBias=vf.source-vf.k*isolated;
+  if(i>EPS || (i>=-EPS && (forwardBias>EPS || (p.kind==='boost' && vf.source>0 && forwardBias>=-EPS))))return forward;
+  if(i < -EPS || reverse.source-reverse.k*isolated < -EPS)return BODY;
+  return IDLE;
+}
+
+/* A fourth-order Taylor step of an affine, constant-coefficient circuit state equation.
+   Each integration interval ends at a sampling point, PWM edge, or diode transition. */
+function integrate(m, i, v, h) {
+  // A heavily loaded output near zero volts can have a sub-sample RC time constant.
+  const steps=Math.max(1,Math.ceil(-h*m.d/.75));
+  h/=steps;
+  for(let n=0;n<steps;n++){
+    const i1 = m.a*i + m.b*v + m.drive, v1 = m.c*i + m.d*v;
+    const i2 = m.a*i1 + m.b*v1, v2 = m.c*i1 + m.d*v1;
+    const i3 = m.a*i2 + m.b*v2, v3 = m.c*i2 + m.d*v2;
+    const i4 = m.a*i3 + m.b*v3, v4 = m.c*i3 + m.d*v3;
+    i += h*(i1 + h*(i2/2 + h*(i3/6 + h*i4/24)));
+    v += h*(v1 + h*(v2/2 + h*(v3/6 + h*v4/24)));
+  }
+  return [i,v];
+}
+function pieces(p, drive, i, v, duration, assumedMode, visit) {
+  let remaining = duration;
+  for (let n = 0; n < 5 && remaining > 1e-14; n++) {
+    const mode=assumedMode===null?conduction(p,drive,i,v):assumedMode;
+    let h = remaining;
+    let crossing = false;
+    const threshold=p.vin-(p.sync && drive===OPEN_DRIVE?p.bodyV:0);
+    if(mode===IDLE && p.kind==='boost' && threshold>0 && v*p.g>threshold) {
+      const reclose = (p.R + p.r)*p.C*Math.log(v*p.g/threshold);
+      if (reclose < h) { h = reclose; crossing = true; }
+    }
+    const m = p.matrix[mode];
+    let end = integrate(m, i, v, h);
+    const forwardOnly=mode===RECT_BODY || (mode===OFF && p.rectifier!=='forced');
+    if(assumedMode===null && ((forwardOnly && end[0]<-EPS) || (mode===BODY && end[0]>EPS))) {
+      let low = 0, high = h;
+      for (let j=0; j<30; j++) {
+        const mid = (low+high)/2;
+        const sign = integrate(m, i, v, mid)[0];
+        if (forwardOnly ? sign > 0 : sign < 0) low = mid;
+        else high = mid;
+      }
+      h = (low+high)/2;
+      end = integrate(m, i, v, h);
+      end[0] = 0;
+      crossing = true;
+    }
+    if (mode === IDLE) end[0] = 0;
+    if (mode === IDLE && crossing) end[1] = threshold/p.g;
+    visit(mode, i, v, end[0], end[1], h, crossing);
+    i = end[0]; v = end[1]; remaining -= h;
+  }
+}
+
+function onePeriod(p, duty, initialI, initialV, linear) {
+  let i = initialI, v = initialV, sumI = 0, sumV = 0, minI = i;
+  const collect = (mode, i0, v0, i1, v1, dt) => {
+    sumI += (i0+i1)*dt/2;
+    sumV += (voltage(p,mode,i0,v0) + voltage(p,mode,i1,v1))*dt/2;
+    i=i1; v=v1; minI=Math.min(minI,i1);
+  };
+  for(let phi=0;phi<1-1e-12;){
+    const grid=Math.min(1,(Math.floor(phi*SAMPLES+1e-9)+1)/SAMPLES);
+    const end=Math.min(grid,nextDriveEdge(p,duty,phi)), drive=driveAt(p,duty,phi);
+    const mode=drive===MAIN_DRIVE?ON:drive===OPEN_DRIVE&&p.sync?RECT_BODY:OFF;
+    pieces(p,drive,i,v,(end-phi)*p.T,linear?mode:null,collect);
+    phi=end;
+  }
+  return {i,v,meanI:sumI/p.T,meanV:sumV/p.T,minI};
+}
+
+// With one state held fixed, passivity makes its cycle-closure residual decrease
+// with the initial state. Bracketing also works at a diode's zero-current corner.
+function shootingRoot(residual,guess,step){
+  let left=guess,right=guess,fl=residual(guess),fr=fl;
+  if(Math.abs(fl)<1e-14)return guess;
+  for(let n=0;n<48 && (fl<0||fr>0);n++,step*=2){
+    if(fl<0){left=guess-step;fl=residual(left);}
+    else {right=guess+step;fr=residual(right);}
+  }
+  for(let n=0;n<52 && right-left>2e-13*(1+Math.abs(left)+Math.abs(right));n++){
+    const x=left+(right-left)*clamp(fl/(fl-fr),.15,.85), f=residual(x);
+    if(Math.abs(f)<1e-14*(1+Math.abs(x)))return x;
+    if(f>0){left=x;fl=f;}else{right=x;fr=f;}
+  }
+  return Math.abs(fl)<Math.abs(fr)?left:right;
+}
+
+/* Shooting for the periodic operating point. First solve the two-state affine map.
+   A diode stage with a negative valley instead starts at zero current in DCM. */
+function periodic(p, duty) {
+  // A suppressed primary pulse leaves these stages with no forward source path.
+  if(p.sync && p.kind!=='boost' && duty<=p.blank+1e-12)return {duty,i:0,v:0,meanI:0,meanV:0};
+  const z=onePeriod(p,duty,0,0,true);
+  const ei=onePeriod(p,duty,1,0,true);
+  const ev=onePeriod(p,duty,0,1,true);
+  const a=1-ei.i+z.i, b=z.i-ev.i, c=z.v-ei.v, d=1-ev.v+z.v;
+  const det=a*d-b*c;
+  let i=(z.i*d-b*z.v)/det, v=(a*z.v-c*z.i)/det;
+  let check=onePeriod(p,duty,i,v,true);
+  if (p.rectifier!=='forced' && check.minI < -1e-7) {
+    i=0;
+    let lo=0, hi=Math.max(1,p.vin,v*1.4);
+    const residual = u => onePeriod(p,duty,0,u,false).v-u;
+    for (let k=0; k<28 && residual(hi)>0; k++) hi*=2;
+    for (let k=0; k<42; k++) {
+      const mid=(lo+hi)/2;
+      if (residual(mid)>0) lo=mid; else hi=mid;
+    }
+    v=(lo+hi)/2;
+    check=onePeriod(p,duty,i,v,false);
+  }
+  if(p.sync){
+    // During dead time the diode selected by the actual current can differ from
+    // the positive-current affine map. Close the orbit using the event-resolved map.
+    check=onePeriod(p,duty,i,v,false);
+    const impedance=Math.sqrt(p.L/p.C);
+    const norm=(end,x,y)=>Math.hypot((end.i-x)*impedance,end.v-y);
+    const tolerance=(x,y)=>2e-12*(1+Math.abs(y)+impedance*Math.abs(x));
+    if(norm(check,i,v)>tolerance(i,v)){
+      const zero=onePeriod(p,duty,0,0,false);
+      if(norm(zero,0,0)<norm(check,i,v)){i=0;v=0;check=zero;}
+    }
+    for(let iter=0;iter<20 && norm(check,i,v)>tolerance(i,v);iter++){
+      const hi=2e-6*(1+Math.abs(i)), hv=2e-6*(1+Math.abs(v));
+      const pi=onePeriod(p,duty,i+hi,v,false), pv=onePeriod(p,duty,i,v+hv,false);
+      const ai=1-(pi.i-check.i)/hi, av=(check.i-pv.i)/hv;
+      const bi=(check.v-pi.v)/hi, bv=1-(pv.v-check.v)/hv;
+      const determinant=ai*bv-av*bi;
+      if(Math.abs(determinant)<1e-16)break;
+      const ri=check.i-i,rv=check.v-v;
+      const di=(bv*ri-av*rv)/determinant, dv=(ai*rv-bi*ri)/determinant;
+      let scale=1, accepted=false;
+      while(scale>=1/128){
+        const x=i+scale*di,y=v+scale*dv,trial=onePeriod(p,duty,x,y,false);
+        if(norm(trial,x,y)<norm(check,i,v)){i=x;v=y;check=trial;accepted=true;break;}
+        scale/=2;
+      }
+      if(!accepted)break;
+    }
+    if(norm(check,i,v)>10*tolerance(i,v)){
+      const guessI=i,stepI=Math.max(.1,p.vin*p.T/p.L,Math.abs(i)*.1);
+      const closeI=u=>shootingRoot(x=>onePeriod(p,duty,x,u,false).i-x,guessI,stepI);
+      v=shootingRoot(u=>onePeriod(p,duty,closeI(u),u,false).v-u,v,Math.max(.1,p.vin*.05,Math.abs(v)*.1));
+      i=closeI(v);check=onePeriod(p,duty,i,v,false);
+    }
+  }
+  return {duty,i,v,meanI:check.meanI,meanV:check.meanV};
+}
+// An electronic load's held conductance must agree with the voltage of its own
+// periodic orbit. This also covers manual duty, compliance and unreachable targets.
+function atFixedDuty(p, duty) {
+  if(p.loadMode!=='current')return periodic(p,duty);
+  const solve=u=>{
+    const plant=updateLoad(p,u);
+    return Object.assign(periodic(plant,duty),{resistance:plant.R});
+  };
+  const ideal=p.kind==='buck'?p.vin*duty:(p.kind==='boost'?p.vin:p.vin*duty)/(1-duty);
+  let lo=LOAD_KNEE, hi=Math.max(lo,ideal), op=solve(hi);
+  if(Math.abs(Math.max(lo,op.meanV)-hi)<1e-7*Math.max(1,hi))return op;
+  const low=hi===lo?op:solve(lo);
+  if(low.meanV<=lo)return low;
+  while(op.meanV>hi){lo=hi;hi*=2;op=solve(hi);}
+  for(let j=0;j<40;j++){
+    const u=(lo+hi)/2;
+    op=solve(u);
+    if(Math.abs(op.meanV-u)<1e-8*Math.max(1,u))break;
+    if(op.meanV>u)lo=u;else hi=u;
+  }
+  return op;
+}
+function operatingPoint(p) {
+  if (p.control==='manual') return atFixedDuty(p,p.duty/100);
+  const u=p.ref;
+  let lo=p.dutyMin/100, hi=p.dutyMax/100;
+  const floor=periodic(p,lo);
+  if (u <= floor.meanV + 1e-9) return atFixedDuty(p,lo);
+  let ceiling=periodic(p,hi);
+  if(u>ceiling.meanV && p.channelR>0 && p.kind!=='buck' && hi>lo){
+    // Series resistance can put the gain peak below the maximum allowed duty.
+    // Bracket the rising branch before declaring the target unreachable.
+    let left=lo,right=hi;
+    for(let j=0;j<22;j++){
+      const a=(2*left+right)/3,b=(left+2*right)/3;
+      const low=periodic(p,a), high=periodic(p,b);
+      if(low.meanV>ceiling.meanV)ceiling=low;
+      if(high.meanV>ceiling.meanV)ceiling=high;
+      if(low.meanV<high.meanV)left=a;else right=b;
+      if(ceiling.meanV>=u)break;
+    }
+    hi=ceiling.duty;
+  }
+  if (u >= ceiling.meanV - 1e-9) return atFixedDuty(p,u>ceiling.meanV+1e-9?p.dutyMax/100:hi);
+  let out;
+  const ideal=p.kind==='buck' ? u/p.vin : p.kind==='boost' ? 1-p.vin/u : u/(u+p.vin);
+  let d=clamp(ideal,lo,hi);
+  for (let j=0;j<48;j++) {
+    out=periodic(p,d);
+    if (Math.abs(out.meanV-u)<2e-11*Math.max(.01,u)) break;
+    if (out.meanV<u) lo=d; else hi=d;
+    d=(lo+hi)/2;
+  }
+  return out;
+}
+function prepare(settings) {
+  const config=Object.assign(defaultConfig(settings.kind),settings);
+  if(config.kind==='bridge' && config.rectifier==='diode')config.rectifier='forced';
+  const loadAtTarget=config.target/loadResistance(config,config.target);
+  const currentLoop=config.amps<loadAtTarget-1e-10 ||
+    (config.control==='cc' && config.loadMode==='resistance' && Math.abs(config.amps-loadAtTarget)<1e-10);
+  const ref=currentLoop ? config.amps*loadResistance(config,0) : config.target;
+  let p=makePlant(config,loadResistance(config,ref));
+  p.settings=config;p.ref=ref;p.currentLoop=currentLoop;
+  p.op=operatingPoint(p);
+  if(p.op.resistance!==undefined && p.op.resistance!==p.R)p=makePlant(p,p.op.resistance);
+  const coupling=p.kind==='buck' ? 1 : Math.max(.05,1-p.op.duty);
+  const gain=p.kind==='buck'?p.vin:(p.kind==='boost'?Math.max(p.vin,p.ref):p.vin+p.ref);
+  p.dampingGain=p.damping*Math.min(1.65*Math.sqrt(p.L/p.C)/coupling,.35*p.L/p.T)/gain;
+  return p;
+}
+function controlDuty(p, s) {
+  if (p.control==='manual') { s.trim=0; return p.duty/100; }
+  const error=p.currentLoop ? p.amps-s.sumOut/s.elapsed : p.target-s.sumV/s.elapsed;
+  const kp=p.currentLoop?p.kpI:p.kpV, ki=p.currentLoop?p.kiI:p.kiV;
+  const drive=p.op.duty+kp*error/100+p.dampingGain*(p.op.meanI-s.sumI/s.elapsed);
+  const lo=p.dutyMin/100, hi=p.dutyMax/100;
+  const delta=ki*error*s.elapsed/100000; // percent per millisecond to duty per microsecond
+  if(ki===0)s.trim=0;
+  else if(delta>0)s.trim+=Math.min(delta,Math.max(0,hi-drive-s.trim));
+  else if(delta<0)s.trim+=Math.max(delta,Math.min(0,lo-drive-s.trim));
+  return clamp(drive+s.trim,lo,hi);
+}
+function initial(p, selection, props={}) {
+  let i=0, v=0, phi=0;
+  if (selection==='steady') { i=p.op.i; v=p.op.v; }
+  if (selection==='custom') { i=props.i; v=props.v*p.sign; phi=props.phase/100; }
+  if(selection!=='steady')p=updateLoad(p,v);
+  else if(p.loadMode==='current')p=updateLoad(p,p.op.meanV);
+  const lastV=selection==='steady'?p.op.meanV:null, lastOut=lastV===null?null:lastV/p.R;
+  return {t:0,n:0,phi,i,v,p,d:p.op.duty,trim:0,lastV,lastOut,elapsed:0,sumI:0,sumV:0,sumOut:0};
+}
+function snapshot(s,mode,drive,edge=false) {
+  return Object.assign({},s,{mode,drive,gate:drive===MAIN_DRIVE,gate2:drive===RECT_DRIVE && mode===OFF,edge});
+}
+function point(s,edge=false) {
+  const drive=driveAt(s.p,s.d,s.phi);
+  return snapshot(s,conduction(s.p,drive,s.i,s.v),drive,edge);
+}
+
+/* Fixed-size timeline with a right-continuous lookup at coincident switch edges. */
+class Timeline {
+  constructor(capacity=16000) {this.capacity=capacity; this.data=new Array(capacity); this.head=0; this.length=0;}
+  at(i) {return this.data[(this.head+i)%this.capacity];}
+  push(v) {
+    if (this.length<this.capacity) {this.data[(this.head+this.length++)%this.capacity]=v;}
+    else {this.data[this.head]=v; this.head=(this.head+1)%this.capacity;}
+  }
+  firstAfter(t) {
+    let lo=0,hi=this.length;
+    while(lo<hi){const mid=(lo+hi)>>>1; if(this.at(mid).t<=t)lo=mid+1;else hi=mid;}
+    return lo;
+  }
+  sample(t) {
+    const index=clamp(this.firstAfter(t)-1,0,this.length-1);
+    const a=this.at(index), b=index+1<this.length?this.at(index+1):null;
+    if (!b || t<=a.t+1e-13 || b.t<=a.t) return a;
+    const dt=t-a.t, end=integrate(a.p.matrix[a.mode],a.i,a.v,dt);
+    const i=a.mode===IDLE?0:end[0],v=end[1];
+    const areaV=dt*(voltage(a.p,a.mode,a.i,a.v)+voltage(a.p,a.mode,i,v))/2;
+    return Object.assign({},a,{t,phi:a.phi+dt/a.p.T,i,v,edge:false,
+      elapsed:a.elapsed+dt,sumI:a.sumI+dt*(a.i+i)/2,
+      sumV:a.sumV+areaV,sumOut:a.sumOut+areaV/a.p.R});
+  }
+  truncate(t) {this.length=this.firstAfter(t);}
+}
+class BenchEngine {
+  constructor(start) {
+    this.s=Object.assign({},start);
+    this.history=new Timeline();
+    this.history.push(point(this.s));
+  }
+  nextPhase() {
+    const s=this.s;
+    const grid=Math.min(1,(Math.floor(s.phi*SAMPLES+1e-9)+1)/SAMPLES);
+    return Math.min(grid,nextDriveEdge(s.p,s.d,s.phi));
+  }
+  advance(until=1) {
+    const s=this.s, p=s.p, next=Math.min(until,this.nextPhase()), oldPhi=s.phi;
+    const span=next-oldPhi, drive=driveAt(p,s.d,oldPhi), startT=s.t;
+    const total=span*p.T;
+    pieces(p,drive,s.i,s.v,total,null,(mode,i0,v0,i1,v1,h,crossing)=>{
+      s.sumI+=(i0+i1)*h/2;
+      const areaV=(voltage(p,mode,i0,v0)+voltage(p,mode,i1,v1))*h/2;
+      s.sumV+=areaV;s.sumOut+=areaV/p.R;
+      s.elapsed+=h; s.t+=h; s.phi+=(h/p.T); s.i=i1; s.v=v1;
+      if(Math.abs(s.phi-next)<1e-11){s.phi=next;s.t=startT+total;}
+      this.history.push(snapshot(s,mode,drive));
+      if(crossing){
+        const after=conduction(p,drive,i1,v1);
+        this.history.push(snapshot(s,after,drive,after!==mode));
+      }
+    });
+    s.t=startT+total; s.phi=next;
+    if (next>=1-1e-12) {
+      if(s.elapsed>1e-13){
+        s.d=controlDuty(p,s);
+        s.lastV=s.sumV/s.elapsed;s.lastOut=s.sumOut/s.elapsed;
+        if(p.loadMode==='current')s.p=updateLoad(p,s.lastV);
+      }
+      s.n++; s.phi=0; s.elapsed=0; s.sumI=0; s.sumV=0; s.sumOut=0;
+      this.history.push(point(s,true));
+    } else if (Math.abs(next-s.d)<1e-12 || driveAt(p,s.d,next)!==drive) {
+      this.history.push(point(s,true));
+    }
+    return span;
+  }
+  cycles(count) {
+    const end=this.s.n+this.s.phi+count;
+    while(this.s.n+this.s.phi<end-1e-11) this.advance(Math.min(1,end-this.s.n));
+  }
+  nextEdge() {
+    for(let n=0;n<=SAMPLES+2;n++){
+      const t=this.s.t;
+      this.advance();
+      const first=this.history.firstAfter(t+1e-13);
+      for(let k=first;k<this.history.length;k++){
+        const s=this.history.at(k);
+        if(s.edge) {this.branch(s.t); return;}
+      }
+    }
+  }
+  branch(t) {
+    const s=this.history.sample(t);
+    this.s=Object.assign({},s);
+    this.history.truncate(s.t);
+    this.history.push(point(this.s));
+    return this.s;
+  }
+  change(p) {
+    const s=this.s, old=s.p, measured=inspect(point(s)).u;
+    const heldVoltage=old.loadMode==='current'?old.R*old.loadAmps:measured;
+    s.p=updateLoad(p,heldVoltage);
+    if(s.phi<1e-12)s.d=p.control==='manual'?p.duty/100:clamp(s.d,p.dutyMin/100,p.dutyMax/100);
+    if(p.control==='manual' || old.control==='manual' || old.currentLoop!==p.currentLoop ||
+      (p.currentLoop?p.kiI:p.kiV)===0)s.trim=0;
+    this.history.push(point(s,true));
+  }
+}
+function inspect(s) {
+  const p=s.p,m=s.mode, gate=s.gate, i=s.i, u=voltage(p,m,i,s.v), sign=p.sign;
+  const j=p.matrix[m].k*i, ic=j-u/p.R;
+  const primary=m===ON||m===BODY, transfer=m===OFF||m===RECT_BODY, paired=p.kind==='bridge';
+  const vl=p.matrix[m].source-p.matrix[m].k*u-p.matrix[m].pathR*i;
+  let swB=0;
+  if(paired){
+    if(m===ON)swB=i*p.channelR;
+    if(m===OFF)swB=u+i*p.channelR;
+    if(m===BODY)swB=-p.bodyV;
+    if(m===RECT_BODY)swB=u+p.bodyV;
+  }
+  const sw=p.kind==='buck'?u+vl:p.kind==='boost'?p.vin-vl:paired?swB+vl:vl;
+  const q1v=p.kind==='boost'?sw:p.vin-sw;
+  const vd=p.kind==='buck'?-sw:p.kind==='boost'?sw-u:-u-sw;
+  const iq=primary?i:0;
+  const q2v=p.kind==='boost'?u-sw:p.kind==='inverting'?sw+u:sw;
+  return {gate:Number(gate),il:i,vc:sign*s.v,vo:sign*u,io:sign*u/p.R,ic:sign*ic,
+    sw,swB,vl,iq,vd,id:!p.sync&&transfer?i:0,vq:q1v,
+    iq2:p.sync&&transfer?-i:0,iq3:paired&&transfer?-i:0,iq4:paired&&primary?i:0,
+    ib1:m===BODY?Math.max(0,-i):0,ib2:m===RECT_BODY?Math.max(0,i):0,
+    ib3:paired&&m===RECT_BODY?Math.max(0,i):0,ib4:paired&&m===BODY?Math.max(0,-i):0,
+    vq2:p.sync?q2v:0,vq3:u-swB,vq4:swB,gate2:Number(s.gate2),gate3:Number(paired&&s.gate2),
+    gate4:Number(paired&&gate),vin:p.vin,ii:(p.kind==='boost'?m!==IDLE:primary)?i:0,
+    u,icMag:ic,port:j,slope:vl/p.L,duty:s.d*100,
+    vTarget:p.control==='manual'?null:sign*p.target, loadTarget:p.loadMode==='current'?sign*p.loadAmps:null};
+}
+
+const root = document.getElementById('converter-bench');
+const $ = id => root.querySelector('#'+id);
+const multi = selector => [...root.querySelectorAll(selector)];
+const svg = $('circuit'), canvas = $('scope-plot'), ctx = canvas.getContext('2d');
+const names = {buck:'Positive step-down',boost:'Positive step-up',inverting:'Inverting buck–boost',bridge:'Four-switch · paired PWM'};
+const inputs = {
+  vin:['Input voltage','V',1,48], freq:['PWM frequency','kHz',50,2000],
+  L:['Inductance','µH',1,220], C:['Output capacitance','µF',4.7,470],
+  esr:['Capacitor ESR','mΩ',0,200], load:['Load resistance','Ω',.5,500],
+  duty:['Duty command','%',0,100*MAX_DUTY],target:['Voltage target','V',.05,160],amps:['Current limit','A',.01,30],
+  loadAmps:['Load-current demand','A',.01,30],kpV:['Voltage Kp','%/V',0,100],kiV:['Voltage Ki','%/(V·ms)',0,2000],
+  kpI:['Current Kp','%/A',0,1000],kiI:['Current Ki','%/(A·ms)',0,20000],damping:['Current damping','×',0,3],
+  dutyMin:['Minimum duty','%',0,100*MAX_DUTY],dutyMax:['Maximum duty','%',0,100*MAX_DUTY],
+  deadNs:['Dead time','ns',0,200],ron:['RDS(on) per FET','mΩ',0,100],bodyV:['Body-diode drop','V',0,1.2]
+};
+const signals = {
+  gate:['Gate Q1','logic','#f1bc72'],sw:['Switch node','V','#73d4d2'],il:['Inductor current','A','#a3e8ae'],vo:['Output voltage','V','#d7adf4'],
+  vl:['Inductor voltage','V','#78b8fb'],ic:['Capacitor current','A','#ffd094'],vc:['Capacitor voltage','V','#edb4cb'],
+  io:['Load current','A','#a8cff4'],duty:['PWM duty','%','#ffb6a4'],iq:['Q1 current','A','#bdd9a2'],vq:['Q1 voltage','V','#e3bf96'],
+  id:['Diode current','A','#f5d899'],vd:['Diode VAK','V','#b7b3ff'],vin:['Input voltage','V','#a1d3a2'],ii:['Input current','A','#e6a2a8'],
+  swB:['Switch node B','V','#ed9fab'], iq2:['Q2 current','A','#c1da91'], iq3:['Q3 current','A','#e6b7c1'],iq4:['Q4 current','A','#bad2ff'],
+  vq2:['Q2 VDS','V','#b7ca99'],vq3:['Q3 VDS','V','#dac0ee'],vq4:['Q4 VDS','V','#f3c2a8'],
+  gate2:['Gate Q2','logic','#8edee2'],gate3:['Gate Q3','logic','#c4d9b7'],gate4:['Gate Q4','logic','#cfbdeb'],
+  ib1:['Q1 body diode','A','#f0a6c0'],ib2:['Q2 body diode','A','#ffa7a1'],ib3:['Q3 body diode','A','#f8cba8'],ib4:['Q4 body diode','A','#e7a8d2']
+};
+const bridgeSignals=['swB','iq3','iq4','vq3','vq4','gate3','gate4','ib3','ib4'];
+const syncSignals=['iq2','vq2','gate2','ib1','ib2'];
+function available(p) {
+  return Object.keys(signals).filter(k=>(p.kind==='bridge'||!bridgeSignals.includes(k)) &&
+    (p.sync?!['id','vd'].includes(k):!syncSignals.includes(k)));
+}
+function labelFor(k,kind) {return k==='sw'&&kind==='bridge'?'Switch node A':signals[k][0];}
+function compact(x,n=4) {
+  if(!Number.isFinite(x))return '—';
+  if(Math.abs(x)<1e-10)return '0';
+  return String(Number(x.toPrecision(n))).replace('-','−');
+}
+function timeText(t) {
+  if(Math.abs(t)>1e-12 && Math.abs(t)<1)return compact(t*1000,5)+' ns';
+  return Math.abs(t)>=1000 ? compact(t/1000,5)+' ms' : compact(t,5)+' µs';
+}
+const escapeMarkup = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function configOf(p) {return Object.assign({},p.settings);}
+let engine, running=false, speed=2, wall=null, credit=0, animation=0, lastPaint=0;
+let span=8, pinned=null, hover=null, lockedEnd=null, drag=null, panTool=false, ripple=false, probe=null;
+let markerA=null,markerB=null, marks=[], selectedSignals=[], measure='il', fieldsKey='', hardwareKey='';
+let circuitKey='', arrowNodes=[], plotGeometry=null, settingsCache={}, preferredRectifier='diode';
+let reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+function announce(text) {$('notice').textContent=text;}
+function currentSample() {
+  const at=hover!==null?hover:pinned;
+  return at===null ? point(engine.s) : engine.history.sample(at);
+}
+function noteSetup() {
+  const choice=$('start-state').value, kind=engine.s.p.kind;
+  const hints={
+    steady:'Begin at the periodic operating point for these settings.',
+    cold:'Begin with zero inductor current and zero capacitor voltage.',
+    custom:kind==='inverting'?'Enter initial current, signed capacitor voltage (≤ 0 V), and PWM phase.':
+      'Enter initial current, capacitor voltage, and position in the PWM cycle.',
+    cursor:'Start a new acquisition with the inspected energy, PWM phase, settings, and controller state.'
+  };
+  $('start-help').textContent=hints[choice];
+  $('custom-state').hidden=choice!=='custom';
+  $('start-edge-row').hidden=choice!=='steady'&&choice!=='cold';
+  $('initial-i').min=engine.s.p.sync||kind==='buck' ? -5000 : 0;
+  $('initial-i').max=5000;
+  $('initial-v').min=kind==='inverting'?-5000:0;
+  $('initial-v').max=kind==='inverting'?0:5000;
+}
+function setTransport() {
+  $('run-status').textContent=running?'Running':'Paused';
+  $('run-status').classList.toggle('running',running);
+  $('pause').textContent=running?'Pause':'Resume';
+  $('start-run').innerHTML=running?'<span aria-hidden="true">↺</span> Restart run':'<span aria-hidden="true">▶</span> Start run';
+}
+function stop() {
+  running=false;wall=null;credit=0;cancelAnimationFrame(animation);setTransport();
+}
+function addMark(label,time=engine.s.t) {
+  marks.push({t:time,label});
+  if(marks.length>80)marks.shift();
+  updateMarks();
+}
+function updateMarks() {
+  const earliest=engine.history.at(0).t;
+  marks=marks.filter(m=>m.t>=earliest-1e-8);
+  $('events').innerHTML='<option value="">Jump to a change…</option>'+
+    marks.map((m,k)=>'<option value="'+k+'">'+escapeMarkup(timeText(m.t)+' · '+m.label)+'</option>').reverse().join('');
+}
+function releaseInspection() {pinned=null;hover=null;lockedEnd=null;drag=null;}
+function resetCursors() {markerA=null;markerB=null;}
+function initialize(kind, preview, config) {
+  stop();
+  if(engine)settingsCache[engine.s.p.kind]=configOf(engine.s.p);
+  if(config)preferredRectifier=config.rectifier;
+  const p=prepare(Object.assign({},config||settingsCache[kind]||defaultConfig(kind),{rectifier:preferredRectifier}));
+  engine=new BenchEngine(initial(p,'steady'));
+  releaseInspection();resetCursors();probe=null;circuitKey='';marks=[];
+  selectedSignals=['gate','sw','il','io','vo'];measure='il';ripple=false;panTool=false;fieldsKey='';hardwareKey='';
+  if(p.control!=='manual')selectedSignals.push('duty');
+  if(preview) {engine.cycles(8);pinned=6.19*p.T;if(span<2)lockedEnd=pinned+span*p.T/2;}
+  addMark('Steady state',0);
+  multi('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===kind));
+  $('initial-v').value=0;$('initial-i').value=0;$('initial-phase').value=0;
+  $('experiment-help').textContent='Compare the ripple before and after a change.';
+  $('ripple').setAttribute('aria-pressed','false');$('pan').setAttribute('aria-pressed','false');canvas.classList.remove('panning');
+  syncSettings();syncChannels();noteSetup();refreshProbe();draw();
+}
+function startRun() {
+  const choice=$('start-state').value;
+  const p=!running&&pinned!==null?engine.history.sample(pinned).p:engine.s.p;
+  let s;
+  if(choice==='cursor'){
+    s=Object.assign({},currentSample(),{t:0,n:0});
+  } else if(choice==='custom'){
+    const fields=['initial-i','initial-v','initial-phase'].map($);
+    for(const f of fields){if(f.value===''||!Number.isFinite(f.valueAsNumber)||!f.checkValidity()){
+      f.reportValidity();f.focus();announce('Enter a value in the indicated initial-state range.');return;
+    }}
+    s=initial(p,choice,{i:fields[0].valueAsNumber,v:fields[1].valueAsNumber,phase:fields[2].valueAsNumber});
+  } else {
+    s=initial(p,choice);
+    if($('start-edge').value==='off' && s.d>0){
+      if(choice==='steady'){
+        const prelude=new BenchEngine(s);
+        prelude.cycles(s.d);
+        s=Object.assign({},prelude.s,{t:0,n:0});
+      } else s.phi=s.d;
+    }
+  }
+  stop();engine=new BenchEngine(s);releaseInspection();resetCursors();marks=[];
+  addMark({steady:'Steady state',cold:'Cold start',custom:'Custom state',cursor:'From scope cursor'}[choice]);
+  syncSettings();begin();announce('');
+}
+function branchAt(t) {
+  if(t===null||t>=engine.s.t-1e-12)return;
+  const s=engine.branch(t);
+  marks=marks.filter(m=>m.t<=s.t+1e-10);
+  if(markerA && markerA.t>s.t)markerA=null;
+  if(markerB && markerB.t>s.t)markerB=null;
+  updateMarks();syncSettings();
+}
+function begin() {
+  releaseInspection();running=true;wall=null;credit=0;setTransport();draw();
+  animation=requestAnimationFrame(tick);
+}
+function tick(now) {
+  if(!running)return;
+  if(!document.hidden && wall!==null) {
+    credit+=Math.max(0,now-wall)*speed/1000;
+    let budget=0;
+    while(engine.nextPhase()-engine.s.phi<=credit+1e-11 && budget++<5500)
+      credit-=engine.advance();
+    if(credit<0)credit=0;
+  }
+  wall=document.hidden?null:now;
+  if(!document.hidden && now-lastPaint>=32) {draw();lastPaint=now;}
+  animation=requestAnimationFrame(tick);
+}
+function changeSpeed(value, origin) {
+  if(!Number.isFinite(value)||value<.1||value>256)return;
+  if(running && !document.hidden && wall!==null){
+    const now=performance.now();
+    credit+=Math.max(0,now-wall)*speed/1000;
+    wall=now;
+  }
+  speed=value;
+  if(origin!=='number')$('speed').value=Number(value.toPrecision(3));
+  $('speed-slider').value=100*Math.log(value/.1)/Math.log(2560);
+  $('speed-slider').setAttribute('aria-valuetext',compact(value,4)+' switching cycles per second');
+}
+function syncSettings(p=engine.s.p) {
+  const feedback=p.control!=='manual', programmed=p.loadMode==='current';
+  const hardware=p.kind+' '+p.sync, key=p.control+' '+p.loadMode+' '+hardware;
+  $('control').value=p.control;$('load-mode').value=p.loadMode;
+  $('rectifier').value=p.rectifier;$('rectifier').options[0].disabled=p.kind==='bridge';
+  $('dead-field').hidden=!p.sync;$('handoff').hidden=!p.sync;
+  $('rectifier-help').textContent=p.sync?(p.rectifier==='forced'?'Complementary gates allow inductor current to reverse.':'Q2 releases at zero inductor current to block reverse flow.'):
+    'D1 carries forward current while Q1 is off. Select synchronous FETs to drive the rectifier gate.';
+  if(hardwareKey!==hardware){
+    $('initial-i').min=p.sync||p.kind==='buck'?-5000:0;
+    const allowed=available(p);
+    selectedSignals=selectedSignals.filter(k=>allowed.includes(k));
+    if(!selectedSignals.length)selectedSignals=['il'];
+    if(p.sync && !selectedSignals.includes('gate2'))selectedSignals.splice(Math.max(0,selectedSignals.indexOf('gate')+1),0,'gate2');
+    if((probe==='d1'&&p.sync)||(probe==='q2'&&!p.sync))probe=null;
+    hardwareKey=hardware;syncChannels(p);refreshProbe(p);
+  }
+  if(fieldsKey!==key) {
+    const fields=keys=>keys.map(k=>{
+      const [base,unit,min,max]=inputs[k];
+      let label=base;
+      if(k==='target')label=p.control==='cc'?'Voltage ceiling':'Target voltage';
+      if(k==='amps')label=p.control==='cc'?'Target current':'Current limit';
+      return '<label class="field"><span>'+label+'</span><span class="number"><input id="setting-'+k+'" data-setting="'+k+'" type="number" step="any" min="'+min+'" max="'+max+'" required><span>'+unit+'</span></span></label>';
+    }).join('');
+    $('power-fields').innerHTML=fields(p.sync?['vin','freq','L','C','esr','ron','bodyV']:['vin','freq','L','C','esr']);
+    $('load-field').innerHTML=fields([programmed?'loadAmps':'load']);
+    $('target-heading').textContent=feedback?'Regulator targets':'Gate drive';
+    $('target-fields').innerHTML=fields(feedback?['target','amps']:['duty']);
+    $('tuning-fields').innerHTML=feedback?fields(['kpV','kiV','kpI','kiI','damping','dutyMin','dutyMax']):'';
+    $('loop-tuning').hidden=!feedback;
+    $('load-help').textContent=programmed?'The load follows this current demand above 0.5 V. Below that, its current falls with voltage.':'Instantaneous load current equals output voltage divided by resistance.';
+    fieldsKey=key;
+  }
+  for(const el of multi('[data-setting]'))el.value=Number(p[el.dataset.setting].toPrecision(7));
+  let text='Fixed duty sets the Q1 on-time. Turn on the PWM controller for closed-loop operation.';
+  if(p.sync)text='Q1 gate on-time is '+timeText(Math.max(0,p.duty/100-p.blank)*p.T)+' in each '+timeText(p.T)+' period after the turn-on delay.';
+  if(feedback) {
+    $('setting-dutyMin').max=p.dutyMax;$('setting-dutyMax').min=p.dutyMin;
+    const loop=p.currentLoop?(p.control==='cv'?'Current limit':'Current regulation'):(p.control==='cc'?'Voltage ceiling':'Voltage regulation');
+    const op=p.op, meanOut=op.meanV/loadResistance(p,op.meanV);
+    text=loop+' · Expected steady state '+compact(p.sign*op.meanV)+' V, '+compact(p.sign*meanOut)+' A, '+compact(100*op.duty)+'% duty.';
+  }
+  $('control-note').textContent=text;
+  const limited=feedback && Math.abs(p.op.meanV-p.ref)>Math.max(.001,p.ref*.002);
+  $('limit-note').textContent=limited?'The topology and duty limits prevent this target.':'';
+  $('light-load').textContent=p.rectifier==='forced'?'Explore reverse current':'Enter DCM';
+}
+function adjust(changes,label,experiment='') {
+  if(!running)branchAt(pinned);
+  const previous=engine.s.p;
+  const p=prepare(Object.assign(configOf(previous),changes));
+  engine.change(p);releaseInspection();addMark(label);syncSettings();noteSetup();
+  if(previous.control==='manual' && p.control!=='manual' && !selectedSignals.includes('duty')){
+    selectedSignals.push('duty');syncChannels();
+  }
+  if(experiment)$('experiment-help').textContent=experiment;
+  if(!running){engine.cycles(4);pinned=engine.s.t;}
+  draw();
+}
+function stepForward(cycle) {
+  stop();
+  const t=pinned===null?engine.s.t:pinned;
+  if(t<engine.s.t-1e-10) {
+    if(!cycle){
+      for(let k=engine.history.firstAfter(t+1e-10);k<engine.history.length;k++){
+        const q=engine.history.at(k);if(q.edge){setPinned(q.t,true);return;}
+      }
+    } else {
+      const start=engine.history.sample(t), goal=start.n+start.phi+1;
+      for(let k=engine.history.firstAfter(t);k<engine.history.length;k++){
+        const q=engine.history.at(k);
+        if(q.n+q.phi>=goal-1e-10){
+          const prev=engine.history.at(k-1);
+          setPinned(clamp(prev.t+(goal-prev.n-prev.phi)*prev.p.T,prev.t,q.t),true);return;
+        }
+      }
+      branchAt(t);
+    }
+  }
+  if(cycle)engine.cycles(1);else engine.nextEdge();
+  setPinned(engine.s.t,true);
+}
+function previousEdge() {
+  const t=currentSample().t;stop();
+  for(let k=engine.history.firstAfter(t-1e-9)-1;k>=0;k--){
+    const s=engine.history.at(k);if(s.edge){setPinned(s.t,true);return;}
+  }
+  setPinned(engine.history.at(0).t,true);
+}
+function setPinned(t,ensureVisible) {
+  hover=null;pinned=clamp(t,engine.history.at(0).t,engine.s.t);
+  if(ensureVisible){
+    const [lo,hi]=viewWindow();
+    if(pinned<lo||pinned>hi)lockedEnd=pinned+span*engine.s.p.T*.67;
+  }
+  syncSettings(engine.history.sample(pinned).p);draw();
+}
+function loadStepDemo() {
+  const config=Object.assign(defaultConfig('buck'),{control:'cv',loadMode:'current',loadAmps:1,amps:3});
+  initialize('buck',false,config);
+  engine.cycles(12);
+  engine.change(prepare(Object.assign({},config,{loadAmps:2})));
+  addMark('Load 1 → 2 A');
+  let minimum=Infinity;
+  for(let n=0;n<52;n++){
+    engine.cycles(1);
+    if(engine.s.lastV<minimum){minimum=engine.s.lastV;pinned=engine.s.t;}
+  }
+  span=64;$('span').value='64';
+  $('experiment-help').textContent='The 5 V buck starts at 1 A. The marker steps the load to 2 A. The cursor marks the lowest cycle-average voltage. Compare the duty, load current and output as the loop recovers.';
+  syncSettings();draw();
+}
+function measureHandoff() {
+  const inspected=currentSample(),p=inspected.p;
+  if(!p.sync)return;
+  if(!p.deadNs){$('rectifier-help').textContent='Dead time is 0 ns. Set a positive delay to inspect the interval between gates.';return;}
+  const hist=engine.history;
+  function nearestPair(){
+    let falling=null,best=null,distance=Infinity;
+    for(let k=1;k<hist.length;k++){
+      const s=hist.at(k),prev=hist.at(k-1);
+      if(s.p.settings!==p.settings){falling=null;continue;}
+      if(s.gate || (falling && s.n!==falling.n))falling=null;
+      if(prev.gate && !s.gate && s.drive===OPEN_DRIVE && s.phi>0)falling=s;
+      if(falling && !prev.gate2 && s.gate2){
+        const mid=(falling.t+s.t)/2;
+        if(Math.abs(mid-inspected.t)<distance){best=[falling,s];distance=Math.abs(mid-inspected.t);}
+        falling=null;
+      }
+    }
+    return best;
+  }
+  let pair=nearestPair();
+  if(!pair && p.settings===engine.s.p.settings){engine.cycles(2);pair=nearestPair();}
+  if(!pair){$('rectifier-help').textContent='No Q1-to-Q2 handoff in this capture. A zero-current cutoff or a suppressed gate pulse can keep Q2 off.';draw();return;}
+  stop();const [a,b]=pair, mid=(a.t+b.t)/2, dt=b.t-a.t;
+  markerA={t:a.t,q:inspect(a)};markerB={t:b.t,q:inspect(b)};
+  if(!selectedSignals.includes('gate'))selectedSignals.unshift('gate');
+  if(!selectedSignals.includes('gate2'))selectedSignals.splice(selectedSignals.indexOf('gate')+1,0,'gate2');
+  if(!selectedSignals.includes('ib2'))selectedSignals.splice(Math.max(selectedSignals.indexOf('sw'),selectedSignals.indexOf('gate2'))+1,0,'ib2');
+  measure='gate2';syncChannels(a.p);
+  const width=dt/engine.s.p.T*5;
+  span=[.125,.25,.5,1,2,4].find(x=>x>=width)||4;
+  $('span').value=String(span);lockedEnd=mid+span*engine.s.p.T/2;
+  setPinned(mid,true);
+  $('rectifier-help').textContent='A marks Q1 turn-off. B marks Q2 turn-on '+timeText(dt)+' later. The cursor is halfway between them.';
+}
+function synchronousDemo(){
+  const config=Object.assign(defaultConfig('buck'),{rectifier:'forced',control:'cv'});
+  initialize('buck',true,config);
+  measureHandoff();
+}
+function runExperiment(which) {
+  const p=!running&&pinned!==null?engine.history.sample(pinned).p:engine.s.p;
+  if(which==='double') {
+    const L=Math.min(inputs.L[3],p.L*2);
+    if(L===p.L){announce('Inductance is at its upper setting.');return;}
+    adjust({L},'L '+compact(p.L)+' → '+compact(L)+' µH','Measure the inductor-current ramp on each side of the marker. A larger L reduces its slope for the same voltage.');
+  } else if(which==='load') {
+    const programmed=p.loadMode==='current', k=programmed?'loadAmps':'load';
+    const value=programmed?Math.min(inputs[k][3],p[k]*2):Math.max(inputs[k][2],p[k]/2);
+    if(value===p[k]){announce('The load is at the heaviest available setting.');return;}
+    adjust({[k]:value},'Load '+compact(p[k])+' → '+compact(value)+' '+inputs[k][1],
+      p.control==='manual'?'Inspect load current and capacitor current on either side of the step.':
+      'Follow load current at the marker, then compare the voltage dip and the duty command on the following cycles.');
+  } else {
+    const d=.42, u=p.kind==='buck'?p.vin*d:p.kind==='boost'?p.vin/(1-d):p.vin*d/(1-d);
+    const di=(p.kind==='buck'?p.vin-u:p.vin)*d*(1000/500)/10;
+    const bound=2*u/Math.max(.0001,di*(p.kind==='buck'?1:1-d));
+    const load=clamp(bound*3,.5,500);
+    const newP=prepare(Object.assign(configOf(p),{L:10,freq:500,duty:42,load,loadMode:'resistance',control:'manual'}));
+    stop();releaseInspection();resetCursors();marks=[];engine=new BenchEngine(initial(newP,'steady'));
+    const reverse=p.rectifier==='forced';
+    addMark(reverse?'Light-load reverse current':'Light-load DCM');engine.cycles(8);
+    const start=engine.history.firstAfter(6*newP.T);
+    let found=null;
+    for(let k=start;k<engine.history.length;k++){
+      const s=engine.history.at(k);
+      if(reverse?s.i<-.001&&s.gate2:s.mode===IDLE&&(!newP.sync||s.drive===RECT_DRIVE)){found=s.t;break;}
+    }
+    setPinned(found===null?6.85*newP.T:found,true);
+    $('experiment-help').textContent=reverse?'At light load, forced PWM carries current below zero. Inspect the gate levels and follow the reversed arrows.':
+      'This light-load preset has an idle interval. Inductor current reaches zero and the capacitor supplies the load.';
+    draw();
+  }
+}
+function syncChannels(p=currentSample().p) {
+  const kind=p.kind;
+  $('channel-tray').innerHTML=available(p).map(k=>'<label><input type="checkbox" data-channel="'+k+'" '+(selectedSignals.includes(k)?'checked':'')+'>'+labelFor(k,kind)+'</label>').join('');
+  if(!selectedSignals.includes(measure))measure=selectedSignals[0];
+  $('measure-signal').innerHTML=selectedSignals.map(k=>'<option value="'+k+'">'+labelFor(k,kind)+'</option>').join('');
+  $('measure-signal').value=measure;
+}
+function enableChannel(k) {
+  if(!selectedSignals.includes(k))selectedSignals.push(k);
+  measure=k;syncChannels();draw();
+}
+
+function edge(id, from, to, type = 'wire', label = '', labelAt = null) {
+    return { id, from, to, type, label, labelAt };
+  }
+
+  function circuitFor(kind, width, programmedLoad, synchronous) {
+    const inputX = 40;
+    const loadX = width - 38;
+    const capX = loadX - Math.min(83, width * .195);
+    const nodeX = inputX + (capX - inputX) * .49;
+    const top = kind === 'bridge' ? 40 : 53;
+    const bottom = 193;
+    const a = [inputX, top];
+    const b = [inputX, bottom];
+    const c = [capX, top];
+    const d = [capX, bottom];
+    const e = [loadX, top];
+    const f = [loadX, bottom];
+    const node = [nodeX, top];
+    const ret = [nodeX, bottom];
+    const output = kind === 'inverting' ? '−' : '+';
+    const edges = [
+      edge('input', b, a, 'source'),
+      edge('out', c, e),
+      edge('cap', c, d, 'cap', 'C', [capX + 17, (top + bottom) / 2 + 5]),
+      edge('load', e, f, programmedLoad?'sink':'resistor', programmedLoad?'I':'R', [loadX + 19, (top + bottom) / 2 + 5]),
+      edge('return', f, d)
+    ];
+    const labels = [
+      [inputX, top - 18, '+Vᵢₙ', 'middle'],
+      [loadX, top - 18, output + 'Vₒᵤₜ', 'middle'],
+      [capX, bottom + 24, 'GND', 'middle']
+    ];
+
+    if (kind === 'bridge') {
+      const span = capX - inputX;
+      const left = inputX + span * .30;
+      const right = inputX + span * .73;
+      const mid = 113;
+      const a1 = [left, top];
+      const u = [left, mid];
+      const a0 = [left, bottom];
+      const c1 = [right, top];
+      const v = [right, mid];
+      const c0 = [right, bottom];
+      return {
+        edges: edges.concat([
+          edge('aTop', a, a1), edge('aGround', a0, b),
+          edge('cTop', c1, c), edge('cGround', c0, a0), edge('dGround', d, c0),
+          edge('q1', a1, u, 'fet', 'Q1', [left - 25, (top + mid) / 2 + 5]),
+          edge('q2', a0, u, 'fet', 'Q2', [left - 25, (mid + bottom) / 2 + 5]),
+          edge('q3', v, c1, 'fet', 'Q3', [right + 25, (top + mid) / 2 + 5]),
+          edge('q4', v, c0, 'fet', 'Q4', [right + 25, (mid + bottom) / 2 + 5]),
+          edge('L', u, v, 'coil', 'L', [(left + right) / 2, mid - 20])
+        ]),
+        nodes: [c, d, u, v, a0, c0],
+        labels,
+        ground: d,
+        conducting: {
+          on: ['q1', 'q4'], off: ['q2', 'q3']
+        },
+        paths: {
+          on: { main: 'input aTop q1 L q4 cGround aGround', cap: '-cap out load return' },
+          off: { main: 'q2 L q3 cTop out load return dGround cGround', cap: '' }
+        }
+      };
+    }
+
+    const horizontal = (start, end) => [(start[0] + end[0]) / 2, top - 18];
+    const vertical = [nodeX + (synchronous?32:22), (top + bottom) / 2 + 5];
+    const mainDevice=synchronous?'fet':'switch', rectDevice=synchronous?'fet':'diode', rect=synchronous?'q2':'d1', label=rect.toUpperCase();
+    const circuits = {
+      buck: {
+        edges: [
+          edge('q1', a, node, mainDevice, 'Q1', horizontal(a, node)),
+          edge('L', node, c, 'coil', 'L', horizontal(node, c)),
+          edge(rect, ret, node, rectDevice, label, vertical)
+        ],
+        on: { main: 'input q1 L out load return toRet toInput', cap: '' },
+        off: { main: rect+' L out load return toRet', cap: '' }
+      },
+      boost: {
+        edges: [
+          edge('L', a, node, 'coil', 'L', horizontal(a, node)),
+          edge(rect, node, c, rectDevice, label, horizontal(node, c)),
+          edge('q1', node, ret, mainDevice, 'Q1', vertical)
+        ],
+        on: { main: 'input L q1 toInput', cap: '-cap out load return' },
+        off: { main: 'input L '+rect+' out load return toRet toInput', cap: '' }
+      },
+      inverting: {
+        edges: [
+          edge('q1', a, node, mainDevice, 'Q1', horizontal(a, node)),
+          edge(rect, c, node, rectDevice, label, horizontal(node, c)),
+          edge('L', node, ret, 'coil', 'L', vertical)
+        ],
+        on: { main: 'input q1 L toInput', cap: 'cap -return -load -out' },
+        off: { main: 'L -toRet -return -load -out '+rect, cap: '' }
+      }
+    };
+    const selected = circuits[kind];
+    return {
+      edges: edges.concat(selected.edges, [edge('toRet', d, ret), edge('toInput', ret, b)]),
+      nodes: [node, ret, c, d],
+      labels,
+      ground: d,
+      conducting: { on: ['q1'], off: synchronous?['q2']:[] },
+      paths: { on: selected.on, off: selected.off }
+    };
+  }
+
+  function paintEdge(item, conducting, direction, color, bodyOn) {
+    const [x, y] = item.from;
+    const dx = item.to[0] - x;
+    const dy = item.to[1] - y;
+    const length = Math.hypot(dx, dy);
+    const center = length / 2;
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    let symbol = '';
+    let half = 0;
+
+    switch (item.type) {
+      case 'source':
+        half = 17;
+        symbol = '<circle r="17" />' +
+          '<path d="M8 -4v8m-4-4h8 M-8 -4v8" />';
+        break;
+      case 'switch':
+        half = 15;
+        symbol = '<circle cx="-14" r="2.4" /><circle cx="14" r="2.4" />' +
+          (conducting ? '<path d="M-11.5 0H11.5" />' : '<path d="M-12 -1L10 -13" />');
+        break;
+      case 'fet': {
+        half=17;
+        // Canonical symbol has drain on the left. Q2/Q3 are drawn source first.
+        const orient=item.id==='q2'||item.id==='q3'?-1:1;
+        const active=conducting?' active':'';
+        symbol='<g transform="scale('+orient+' 1)"><path d="M-17 0H-9V-3 M17 0H9V-3 M9 0H0V-3"/>'+
+          '<path class="fet-channel'+active+'" d="M-11 -3h6m2 0h6m2 0h6"/>'+
+          '<path class="fet-gate'+active+'" d="M-10 -7H10 M-8 -7v-7"/>'+
+          '<path class="fet-body'+(bodyOn?' active':'')+'" d="M-15 0v11h11 M4 11h11V0 M4 7L-3 11L4 15Z M-4 6v10"/></g>';
+        break;
+      }
+      case 'diode':
+        half = 10;
+        symbol = '<path d="M-10 -8L9 0L-10 8Z M10 -10V10" />';
+        break;
+      case 'coil': {
+        half = Math.min(32, length * .32);
+        const radius = half / 4;
+        const lobe = `a${radius},${radius} 0 0 1 ${2 * radius},0`;
+        const flip = item.to[1] > y ? ' transform="scale(1 -1)"' : '';
+        symbol = `<path d="M${-half} 0${lobe.repeat(4)}"${flip}/>`;
+        break;
+      }
+      case 'cap':
+        half = 4;
+        symbol = '<path d="M-4 -10v20m8-20v20" />';
+        break;
+      case 'resistor':
+        half = 21;
+        symbol = '<path d="M-21 0l4 -7 6 14 6 -14 6 14 6 -14 6 14 4 -7h4" />';
+        break;
+      case 'sink':
+        half = 13;
+        symbol = '<circle r="13"/><path d="M-7 0H7 M2 -4L7 0L2 4" transform="scale('+item.polarity+' 1)"/>';
+        break;
+    }
+
+    const wire = half
+      ? `M0 0H${center - half} M${center + half} 0H${length}`
+      : `M0 0H${length}`;
+    const label = item.labelAt
+      ? `<text class="symbol-text" x="${item.labelAt[0]}" y="${item.labelAt[1]}" text-anchor="middle">${item.label}</text>`
+      : '';
+    let arrow = '';
+    if (direction && (half ? center - half : length) >= 15) {
+      const lead = half ? center - half : length;
+      const start = half && (item.type === 'source' || direction < 0) ? center + half : 0;
+      const travel = Math.max(0, lead - 14);
+      const base = start + 7;
+      const rotation = direction < 0 ? 180 : 0;
+      arrow = `<path class="flow-arrow" data-base="${base}" data-travel="${travel}" data-rotation="${rotation}" d="M-4 -4L2 0L-4 4" transform="translate(${base + travel / 2} 0) rotate(${rotation})"/>`;
+    }
+    return `<g class="wire ${color}"><g transform="translate(${x} ${y}) rotate(${angle})">` +
+      `<path d="${wire}" />${symbol ? `<g transform="translate(${center} 0)">${symbol}</g>` : ''}${arrow}</g>${label}</g>`;
+  }
+
+function probeOptions(part,p) {
+  if(part==='input')return ['vin','ii'];
+  if(part==='outNode')return ['vo'];
+  if(part==='nodeA')return ['sw'];
+  if(part==='nodeB')return ['swB'];
+  if(part==='load')return ['io','vo'];
+  if(part==='cap')return ['ic','vc','vo'];
+  if(part==='L')return ['il','vl'];
+  if(part==='d1')return ['id','vd'];
+  if(part==='q1')return p.sync?['iq','vq','gate','ib1']:['iq','vq','gate'];
+  if(part==='q2'&&p.sync)return ['iq2','vq2','gate2','ib2'];
+  if(p.kind==='bridge'&&['q3','q4'].includes(part)){
+    const n=part.slice(1);
+    return ['iq'+n,'vq'+n,'gate'+n,'ib'+n];
+  }
+  return [];
+}
+function componentName(part) {
+  return ({input:'Input source',load:'Load',cap:'Output capacitor',L:'Inductor',d1:'Diode D1',
+    nodeA:'Switch node',nodeB:'Switch node B',outNode:'Output rail'})[part]||part.toUpperCase();
+}
+function refreshProbe(p=currentSample().p) {
+  if(!probe){
+    $('probe-bar').innerHTML='<span class="keyline key-current">Inductor path</span><span class="keyline key-cap">Capacitor branch</span>'+
+      (p.sync?'<span class="keyline key-body">Conducting body diode</span>':'')+'<span class="probe-hint">Select a component to probe</span>';
+    return;
+  }
+  const terminals=p.kind==='bridge'?{q1:'VIN / A',q2:'A / GND',q3:'VOUT / B',q4:'B / GND'}:
+    {q1:p.kind==='boost'?'SW / GND':'VIN / SW',q2:p.kind==='boost'?'VOUT / SW':p.kind==='inverting'?'SW / VOUT':'SW / GND'};
+  const pins=p.sync&&terminals[probe]?' · D/S = '+terminals[probe]:'';
+  $('probe-bar').innerHTML='<strong>'+componentName(probe)+pins+'</strong>'+probeOptions(probe,p).map(k=>
+    '<button type="button" data-add-probe="'+k+'">'+labelFor(k,p.kind)+'</button>').join('')+
+    '<button type="button" data-close-probe aria-label="Close component probe selection">×</button>';
+}
+function chooseProbe(id) {
+  probe=id;circuitKey='';refreshProbe();
+  const options=probeOptions(id,currentSample().p);
+  if(options.length===1)enableChannel(options[0]);else draw();
+}
+function drawCircuit(s,q) {
+  const width=Math.max(260,Math.round(svg.clientWidth || 580));
+  const p=s.p,kind=p.kind, form=circuitFor(kind,width,p.loadMode==='current',p.sync);
+  const phase=s.mode===ON||s.mode===BODY?'on':'off';
+  const main=s.mode===IDLE?'':form.paths[phase].main;
+  const capPath=kind==='inverting'?'cap -return -load -out':'-cap out load return';
+  const flows=new Map();
+  function loop(path,amount,group){
+    if(!path)return;
+    for(const token of path.split(' ')){
+      const rev=token[0]==='-',id=rev?token.slice(1):token;
+      const f=flows.get(id)||{val:0,main:false};
+      f.val+=(rev?-1:1)*amount;
+      if(group==='main'&&Math.abs(amount)>1e-7)f.main=true;
+      flows.set(id,f);
+    }
+  }
+  loop(main,s.i,'main');loop(capPath,-q.icMag,'cap');
+  const dir=id=>{const f=flows.get(id);return f&&Math.abs(f.val)>1e-7?Math.sign(f.val):0;};
+  const color=id=>dir(id) ? (flows.get(id).main?'inductor':'capacitor') : '';
+  const signature=[kind,width,p.loadMode,p.sync,s.mode,s.gate,s.gate2,probe,Math.sign(q.vl),...form.edges.map(x=>dir(x.id)+color(x.id))].join('|');
+  if(signature!==circuitKey){
+    const focused=svg.contains(document.activeElement)?document.activeElement.getAttribute('data-probe'):null;
+    circuitKey=signature;
+    const out=[];
+    function addNodeProbe(x,y,id,label,side=1) {
+      out.push('<g data-probe="'+id+'" tabindex="0" role="button" aria-label="Probe '+label+'"><title>Probe '+label+'</title>'+
+        '<circle class="hitbox" cx="'+x+'" cy="'+y+'" r="10"/><text class="node-text" x="'+(x+side*9)+'" y="'+(y+17)+'" text-anchor="'+(side>0?'start':'end')+'">'+label+'</text></g>');
+    }
+    for(const item of form.edges){
+      const primary=form.conducting.on.includes(item.id), rect=form.conducting.off.includes(item.id);
+      const switchOn=(primary&&s.gate)||(rect&&s.gate2);
+      if(item.type==='sink')item.polarity=p.sign;
+      let symbol=paintEdge(item,switchOn,dir(item.id),color(item.id),(primary&&s.mode===BODY)||(rect&&s.mode===RECT_BODY));
+      if(!p.sync && kind==='buck' && item.id==='q1' && s.mode===BODY){
+        const center=(item.from[0]+item.to[0])/2;
+        symbol+='<g class="wire inductor" transform="translate('+center+' '+item.from[1]+')"><path d="M-19 0V17H-5 M5 17H19V0 M5 10L-4 17L5 24Z M-5 9V25"/></g>';
+      }
+      const opts=probeOptions(item.id,p);
+      if(opts.length){
+        const cx=(item.from[0]+item.to[0])/2,cy=(item.from[1]+item.to[1])/2;
+        const horizontal=item.from[1]===item.to[1];
+        const w=item.type==='coil'&&horizontal?68:item.type==='source'?44:38;
+        const h=item.type==='coil'&&!horizontal?68:item.type==='resistor'?48:38;
+        const box='<rect class="hitbox" x="'+(cx-w/2)+'" y="'+(cy-h/2)+'" width="'+w+'" height="'+h+'" rx="6"/>';
+        symbol='<g data-probe="'+item.id+'" tabindex="0" role="button" aria-label="Probe '+componentName(item.id)+'" class="'+(probe===item.id?'selected':'')+'"><title>Probe '+componentName(item.id)+'</title>'+symbol+box+'</g>';
+      }
+      out.push(symbol);
+      if(item.id==='L'){
+        const vertical=item.from[0]===item.to[0];
+        const cx=(item.from[0]+item.to[0])/2,cy=(item.from[1]+item.to[1])/2;
+        const half=Math.min(32,Math.hypot(item.to[0]-item.from[0],item.to[1]-item.from[1])*.32);
+        if(Math.abs(q.vl)>.0001){
+          const signs=q.vl>0?['+','−']:['−','+'];
+          for(let k=0;k<2;k++){
+            const offset=(k?1:-1)*(half+5);
+            const x=vertical?cx-13:cx+offset;
+            const y=vertical?cy+offset+3:cy+18;
+            out.push('<text class="node-text" x="'+x+'" y="'+y+'" text-anchor="middle">'+signs[k]+'</text>');
+          }
+        }
+      }
+    }
+    for(const n of form.nodes){
+      const paths=form.edges.filter(e=>[e.from,e.to].some(a=>a[0]===n[0]&&a[1]===n[1])).map(e=>color(e.id));
+      const cat=paths.includes('inductor')?'inductor':paths.includes('capacitor')?'capacitor':'';
+      out.push('<g class="wire '+cat+'"><circle class="junction" cx="'+n[0]+'" cy="'+n[1]+'" r="3.3"/></g>');
+    }
+    const [gx,gy]=form.ground;
+    out.push('<path class="wire" transform="translate('+gx+' '+gy+')" d="M0 0V7 M-8 7H8 M-5 10H5 M-3 13H3"/>');
+    form.labels.forEach(([x,y,val],k)=>{
+      const name=k===0?'+VIN':k===1?(p.sign<0?'−VOUT':'+VOUT'):'GND';
+      let text='<text class="net-text" text-anchor="middle" x="'+x+'" y="'+y+'">'+name+'</text>';
+      if(k===1)text='<g data-probe="outNode" role="button" tabindex="0" aria-label="Probe output voltage">'+text+'<rect class="hitbox" x="'+(x-25)+'" y="'+(y-14)+'" width="50" height="19" rx="4"/></g>';
+      out.push(text);
+    });
+    const center=kind==='bridge'?form.nodes[2]:form.nodes[0];
+    addNodeProbe(center[0],center[1],'nodeA',kind==='bridge'?'A':'SW',kind==='bridge'?-1:1);
+    if(kind==='bridge')addNodeProbe(form.nodes[3][0],form.nodes[3][1],'nodeB','B');
+    svg.setAttribute('viewBox','0 12 '+width+' 212');
+    svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+    svg.innerHTML='<title>'+names[kind]+' power stage</title>'+out.join('');
+    arrowNodes=[...svg.querySelectorAll('.flow-arrow')].map(el=>({el,base:Number(el.dataset.base),travel:Number(el.dataset.travel),rev:Number(el.dataset.rotation)}));
+    if(focused)svg.querySelector('[data-probe="'+focused+'"]')?.focus({preventScroll:true});
+  }
+  for(let k=0;k<arrowNodes.length;k++){
+    const a=arrowNodes[k];
+    const fraction=reduced.matches ? .5 : ((s.n+s.phi)*1.45+k*.16)%1;
+    a.el.setAttribute('transform','translate('+(a.base+a.travel*(a.rev?1-fraction:fraction))+' 0) rotate('+a.rev+')');
+  }
+}
+function describe(s,q) {
+  const p=s.p,kind=p.kind;
+  const dead=p.sync&&s.drive===OPEN_DRIVE;
+  const state=dead?'dead':s.mode===IDLE?'idle':s.mode===ON?'on':'off';
+  const change=Math.abs(q.slope)<.000005?'holds steady':q.slope>0?'rises':'falls';
+  let tag,heading,body;
+  if(s.mode===IDLE){
+    tag=dead?'Dead time · zero current':'Zero-current interval';heading='The capacitor carries the load';
+    body=p.sync?(dead?'All gates are low. The inductor has reached zero current, so the body diodes have stopped carrying it.':
+      'Zero-current detection has released the synchronous rectifier. The inductor is idle and the capacitor supplies the load.'):
+      'Q1 and D1 are off. Inductor current is zero and the capacitor discharges through the load.';
+  } else if(s.mode===RECT_BODY || s.mode===BODY) {
+    const forward=s.mode===RECT_BODY;
+    const device=kind==='bridge'?(forward?'Q2 and Q3':'Q1 and Q4'):(forward?'Q2':'Q1');
+    const diodes=device+(kind==='bridge'?' body diodes':' body diode');
+    tag=(dead?'Dead time · ':'')+device+(kind==='bridge'?' diodes':' diode');
+    heading='Current flows through the '+diodes;
+    if(!p.sync)body='Q1 is off. Reverse inductor current flows through its body diode toward the input.';
+    else {
+      const forwardPath={buck:'ground to SW',boost:'SW to VOUT',inverting:'the negative output rail to SW',bridge:'ground to node A and node B to VOUT'};
+      const reversePath={buck:'SW to VIN',boost:'ground to SW',inverting:'SW to VIN',bridge:'node A to VIN and ground to node B'};
+      body='All gates are low. '+(forward?'Positive':'Negative')+' inductor current forward-biases the '+diodes+' from '+
+        (forward?forwardPath[kind]:reversePath[kind])+'.';
+    }
+  } else if(s.mode===ON){
+    tag=kind==='bridge'?'Q1 + Q4 on':'Q1 on';
+    if(kind==='buck'){
+      heading=s.i<0?'Reverse current flows through Q1':q.vl>=0?'The input feeds the inductor and load':'Inductor current falls while Q1 is on';
+      body=s.i<0?'Q1 connects the switch node to VIN while the inductor returns current to the input.':'Q1 connects VIN to SW. The inductor sees VSW − VOUT.';
+    }else{
+      heading=s.i<0?'Reverse current returns to the input':'The input energizes the inductor';
+      body=kind==='bridge'?'Q1 and Q4 connect the inductor across VIN. The output capacitor supplies the load.':
+        'Q1 connects the inductor across VIN. '+(p.sync?'Q2 is off':'D1 is reverse biased')+' and the output capacitor supplies the load.';
+    }
+  }else if(p.sync){
+    tag=kind==='bridge'?'Q2 + Q3 on':'Q2 on';
+    heading=s.i<0?'The rectifier carries reverse inductor current':'The synchronous rectifier carries the inductor current';
+    const path={buck:'Q2 connects SW to ground',boost:'Q2 connects SW to VOUT',inverting:'Q2 connects SW to the negative output rail',bridge:'Q2 connects node A to ground and Q3 connects node B to VOUT'};
+    body=path[kind]+'. '+(s.i<0?'The gated channel carries drain-to-source current.':'Forward load delivery drives the rectifier channel from source to drain.');
+  }else{
+    tag='Q1 off · D1 on';
+    if(kind==='buck'){
+      heading='The inductor freewheels through D1';
+      body='Current returns from ground through D1. The switch node is at 0 V and the inductor sees −VOUT.';
+    }else if(kind==='boost'){
+      heading=q.vl<0?'The input and inductor feed the output':'The input charges the output through D1';
+      body='D1 ties the switch node to VOUT. The inductor sees VIN − VOUT.';
+    }else{
+      heading='The inductor drives the negative output';
+      body='D1 connects VOUT to the inductor. Load current flows from ground toward the negative output rail.';
+    }
+  }
+  const formula=compact(q.vl)+' V ÷ '+compact(p.L)+' µH';
+  if(s.mode!==IDLE){
+    if(q.port>0 && Math.abs(q.icMag)>.0005)body+=q.icMag>0
+      ? ' Of the '+compact(q.port,3)+' A reaching the output, '+compact(q.icMag,3)+' A charges C.'
+      : ' C supplies the remaining '+compact(-q.icMag,3)+' A to the load.';
+    else body+=' At this instant, iL '+change+'.';
+  }
+  $('diagram-vin').textContent=compact(p.vin)+' V';
+  $('diagram-vout').textContent=compact(q.vo)+' V';
+  $('loop-monitor').hidden=p.control==='manual';
+  if(p.control!=='manual'){
+    const unit=p.currentLoop?' A':' V', ref=p.currentLoop?p.amps:p.target;
+    const feedback=p.currentLoop?s.lastOut:s.lastV, error=feedback===null?null:ref-feedback;
+    $('loop-name').textContent=p.currentLoop?'Current loop':'Voltage loop';
+    $('loop-set').textContent=compact(ref)+unit;
+    $('loop-sample').textContent=feedback===null?'—':compact(feedback,5)+unit;
+    const shown=error!==null&&Math.abs(error)<1e-8?0:error;
+    $('loop-error').textContent=shown===null?'—':(shown>0?'+':'')+(Math.abs(shown)<1?compact(shown*1000,3)+(p.currentLoop?' mA':' mV'):compact(shown,3)+unit);
+    $('loop-duty').textContent=compact(q.duty,4)+'%'+(q.duty>=p.dutyMax-1e-8?' · max':q.duty<=p.dutyMin+1e-8?' · min':'');
+  }
+  $('topology-type').textContent=names[kind]+(p.sync?' · synchronous':' · diode');
+  $('phase-label').textContent=tag;$('phase-label').dataset.mode=state;
+  $('phase-title').textContent=heading;$('phase-body').textContent=body;
+  $('slope-value').textContent=(q.slope>1e-6?'+':'')+compact(Math.abs(q.slope)<1e-6?0:q.slope)+' A/µs';
+  $('slope-value').title=formula;
+  $('slope-formula').textContent=formula;
+  $('slope-value').setAttribute('aria-label','Inductor current slope, '+formula+' = '+compact(q.slope)+' amperes per microsecond');
+}
+
+function viewWindow(){
+  const duration=span*engine.s.p.T;
+  const first=engine.history.at(0).t;
+  const minEnd=first+duration, maxEnd=Math.max(minEnd,engine.s.t);
+  const end=lockedEnd===null?maxEnd:clamp(lockedEnd,minEnd,maxEnd);
+  return [end-duration,end];
+}
+function timeAtX(x){
+  if(!plotGeometry)return engine.s.t;
+  const g=plotGeometry;
+  return g.lo+clamp((x-g.left)/(g.right-g.left),0,1)*(g.hi-g.lo);
+}
+function acquisitionX(event){return event.clientX-canvas.getBoundingClientRect().left;}
+function zoomTo(next,anchor=null,fraction=.5) {
+  span=next;$('span').value=String(span);
+  if(anchor!==null)lockedEnd=anchor+(1-fraction)*span*engine.s.p.T;
+  draw();
+}
+function chartSamples(lo,hi) {
+  const hist=engine.history;
+  const first=Math.max(lo,hist.at(0).t),last=Math.min(hi,engine.s.t);
+  if(last<first)return [];
+  const out=[];
+  const add=s=>out.push({t:s.t,q:inspect(s)});
+  add(hist.sample(first));
+  for(let i=hist.firstAfter(first);i<hist.length;i++){
+    const s=hist.at(i);if(s.t>last)break;add(s);
+  }
+  if(out[out.length-1].t<last)add(hist.sample(last));
+  return out;
+}
+function niceRange(min,max,minSpan){
+  if(!Number.isFinite(min)||!Number.isFinite(max))return [-1,1];
+  const mid=(min+max)/2, size=Math.max(max-min,minSpan);
+  const lower=mid-size*.58,upper=mid+size*.58;
+  const pow=Math.pow(10,Math.floor(Math.log10(size/3)));
+  const step=([1,2,5,10].find(s=>s*pow>=size/3)||10)*pow;
+  return [Math.floor(lower/step)*step,Math.ceil(upper/step)*step];
+}
+function traceName(k,small,kind){
+  const abbr={gate:'Gate Q1',gate2:'Gate Q2',sw:kind==='bridge'?'SW A':'SW',swB:'SW B',il:'iL',vo:ripple?'Vout AC':'Vout',vl:'vL',ic:'iC',vc:'vC',io:'iOUT',duty:'Duty',iq:'iQ1',vq:'vQ1',iq2:'iQ2',vq2:'VDS Q2',ib1:'Q1 diode',ib2:'Q2 diode',id:'iD1',vd:'vD1',vin:'VIN',ii:'iIN'};
+  return small?(abbr[k]||k.toUpperCase()):(k==='vo'&&ripple?'Output ripple':labelFor(k,kind));
+}
+function drawScope(s,reading){
+  const width=Math.max(250,Math.round(canvas.getBoundingClientRect().width));
+  const small=width<520, lane=small?64:65, top=21, height=top+lane*selectedSignals.length+29;
+  const left=small?98:187,right=width-(small?9:16),bottom=height-29;
+  const dpr=Math.min(window.devicePixelRatio||1,2.5);
+  if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){
+    canvas.style.height=height+'px';canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+  const [lo,hi]=viewWindow(), history=chartSamples(lo,hi);
+  plotGeometry={left,right,lo,hi,lane};
+  const x=t=>left+(t-lo)/(hi-lo)*(right-left);
+  const line=(x1,y1,x2,y2,color,dash=[])=>{
+    ctx.strokeStyle=color;ctx.lineWidth=1;ctx.setLineDash(dash);
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);
+  };
+  const text=(str,px,py,color,size=11,align='left',weight='400')=>{
+    ctx.font=weight+' '+size+'px ui-monospace,Consolas,monospace';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(str,px,py);
+  };
+  ctx.fillStyle='#132326';ctx.fillRect(0,0,width,height);
+  ctx.fillStyle='#182a2c';ctx.fillRect(0,0,left-(small?32:44),height);
+  const ticks=width>750?8:width>480?5:3;
+  for(let j=0;j<=ticks;j++){
+    const xx=left+(right-left)*j/ticks;
+    line(xx,top-2,xx,bottom,'#34494b');
+    if(j<ticks&&width>480)line(xx+(right-left)/ticks/2,top-2,xx+(right-left)/ticks/2,bottom,'#253b3d',[2,4]);
+    const ts=lo+(hi-lo)*j/ticks;
+    text(timeText(Math.abs(ts)<1e-10?0:ts),xx,bottom+19,'#b8cbc7',small?10:11,j===0?'left':j===ticks?'right':'center');
+  }
+  let mean=0;
+  if(ripple&&history.length){
+    let area=0;
+    for(let i=1;i<history.length;i++)area+=(history[i-1].q.vo+history[i].q.vo)*(history[i].t-history[i-1].t)/2;
+    const dt=history[history.length-1].t-history[0].t;
+    mean=dt>1e-12?area/dt:history[0].q.vo;
+  }
+  const cx=x(s.t);
+  const coordinates=[];
+  let hasReference=false;
+  selectedSignals.forEach((k,index)=>{
+    const isRipple=k==='vo'&&ripple,logic=signals[k][1]==='logic';
+    const reference=k==='vo'&&!isRipple?'vTarget':k==='io'?'loadTarget':null;
+    const val=q=>isRipple?(q.vo-mean)*1000:q[k];
+    const unit=isRipple?'mV':signals[k][1],color=signals[k][2];
+    const y0=top+index*lane, y1=y0+lane-1;
+    let min=Infinity,max=-Infinity;
+    let showReference=false;
+    for(const a of history){
+      const v=val(a.q);if(v<min)min=v;if(v>max)max=v;
+      if(reference && a.q[reference]!==null){
+        showReference=true;min=Math.min(min,a.q[reference]);max=Math.max(max,a.q[reference]);
+      }
+    }
+    let bounds;
+    if(logic)bounds=[0,1];
+    else if(k==='vo'&&showReference)bounds=niceRange(min,max,Math.max(.025,Math.abs(max)*.003));
+    else if(k==='vo'&&!ripple) {
+      if(min>=0)bounds=[0,Math.max(.1,max*1.12)];
+      else if(max<=0)bounds=[Math.min(-.1,min*1.12),0];
+      else bounds=niceRange(min,max,.1);
+    } else if(k==='duty'){
+      bounds=niceRange(min,max,1);
+      bounds=[Math.max(0,bounds[0]),Math.min(100,bounds[1])];
+    } else bounds=niceRange(min,max,isRipple?.2:signals[k][1]==='V'?.025:.008);
+    const [low,high]=bounds;
+    const y=v=>y1-8-(v-low)/(high-low)*(lane-18);
+    if(index)line(0,y0-1,width,y0-1,'#35494a');
+    line(left,(y0+y1)/2,right,(y0+y1)/2,'#304548',[3,4]);
+    if(low<0&&high>0)line(left,y(0),right,y(0),'#405556');
+    const valNow=val(reading);
+    ctx.fillStyle=color;ctx.fillRect(9,y0+5,3,16);
+    text(traceName(k,small,s.p.kind),17,y0+17,'#dbe8e4',small?10:12,'left','600');
+    const readText=logic?(valNow?'HIGH':'LOW'):compact(valNow,4)+' '+unit;
+    text(readText,small?12:17,y0+40,color,small?11:15,'left','600');
+    text(compact(high,3),left-5,y(high)+3,'#a9bdb8',10,'right');
+    text(compact(low,3),left-5,y(low)+3,'#a9bdb8',10,'right');
+    ctx.save();ctx.beginPath();ctx.rect(left-1,y0-1,right-left+2,lane+1);ctx.clip();
+    ctx.strokeStyle=color;ctx.lineWidth=1.7;ctx.lineJoin='round';ctx.setLineDash([]);
+    ctx.beginPath();
+    history.forEach((a,i)=>{const xx=x(a.t),yy=y(val(a.q));if(i)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);});
+    ctx.stroke();
+    if(showReference){
+      hasReference=true;ctx.strokeStyle='#dcd5e9';ctx.setLineDash([5,5]);ctx.lineWidth=1;
+      ctx.beginPath();
+      let connected=false;
+      for(const a of history){
+        const value=a.q[reference];
+        if(value===null){connected=false;continue;}
+        if(connected)ctx.lineTo(x(a.t),y(value));else ctx.moveTo(x(a.t),y(value));
+        connected=true;
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    if(showReference && reading[reference]!==null){
+      const prefix=k==='io'?'Demand':s.p.control==='cc'?'Ceiling':'Target';
+      text(prefix+' '+compact(reading[reference])+' '+unit,small?12:17,y0+55,'#c5cad2',small?9:10);
+    }
+    if(cx>=left-.5&&cx<=right+.5)coordinates.push([cx,y(valNow),color]);
+  });
+  $('scope-ref-key').hidden=!hasReference;
+  for(const mark of marks){
+    const xx=x(mark.t);if(xx<left||xx>right)continue;
+    line(xx,top-1,xx,bottom,'#a58355',[2,5]);ctx.fillStyle='#e4b972';
+    ctx.beginPath();ctx.moveTo(xx-4,top-5);ctx.lineTo(xx+4,top-5);ctx.lineTo(xx,top);ctx.fill();
+  }
+  const guides=[[markerA,'A','#f1c27c'],[markerB,'B','#b1abff']];
+  for(const [mark,name,color] of guides){
+    if(!mark||mark.t<lo||mark.t>hi)continue;
+    const xx=x(mark.t);line(xx,top-1,xx,bottom,color,[5,3]);text(name,clamp(xx,left+5,right-5),13,color,12,'center','600');
+  }
+  if(coordinates.length){
+    line(cx,top-1,cx,bottom,'#d1e4df',[2,3]);
+    for(const [xx,yy,c] of coordinates){
+      ctx.beginPath();ctx.arc(xx,yy,3,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();
+      ctx.strokeStyle='#142a2b';ctx.lineWidth=1;ctx.stroke();
+    }
+  }
+  text('SIGNAL',small?10:17,13,'#a6beb6',9,'left','600');
+  text('TIME',right,13,'#a6beb6',9,'right','600');
+  $('inspect-time').textContent=(hover!==null||pinned!==null?'Inspect ':'Live head ')+timeText(s.t)+' · D '+compact(s.d*100,4)+'%';
+  let measurement='Set A and B to measure a trace.';
+  if(markerA||markerB){
+    measurement=['A '+(markerA?timeText(markerA.t):'—'),'B '+(markerB?timeText(markerB.t):'—')].join('  ');
+    if(markerA&&markerB){
+      const dt=markerB.t-markerA.t,dy=markerB.q[measure]-markerA.q[measure],unit=signals[measure][1];
+      const dv=measure==='vo'&&ripple ? compact(dy*1000)+' mV' : compact(dy)+(unit==='logic'?'':' '+unit);
+      measurement+='  ·  Δt '+timeText(dt)+'  ·  Δ '+dv;
+      if(Math.abs(dt)>1e-12&&unit!=='logic')measurement+='  ·  '+compact(dy/dt)+' '+unit+'/µs';
+    }
+  }
+  $('measure-readout').textContent=measurement;
+  $('scope-readings').textContent=selectedSignals.map(k=>labelFor(k,s.p.kind)+' '+compact(reading[k])+' '+signals[k][1]).join(', ');
+}
+function draw() {
+  if(!engine)return;
+  const s=currentSample(),q=inspect(s);
+  drawCircuit(s,q);describe(s,q);drawScope(s,q);
+  $('run-time').textContent=timeText(engine.s.t);
+  $('run-cycle').textContent=(engine.s.n+1).toLocaleString('en-US');
+}
+
+$('start-run').addEventListener('click',startRun);
+$('start-state').addEventListener('change',noteSetup);
+$('pause').addEventListener('click',()=>{
+  if(running){stop();pinned=engine.s.t;hover=null;draw();}
+  else {branchAt(pinned);begin();}
+});
+$('speed').addEventListener('input',e=>changeSpeed(e.target.valueAsNumber,'number'));
+$('speed').addEventListener('change',e=>{
+  const el=e.target;
+  if(!Number.isFinite(el.valueAsNumber)||!el.checkValidity()){el.value=speed;announce('Playback speed ranges from 0.1 to 256 switching cycles per second.');}
+  else changeSpeed(el.valueAsNumber,'number');
+});
+$('speed-slider').addEventListener('input',e=>changeSpeed(Number((.1*Math.pow(2560,Number(e.target.value)/100)).toPrecision(3)),'range'));
+document.addEventListener('visibilitychange',()=>{wall=null;});
+$('topology').addEventListener('click',e=>{
+  const b=e.target.closest('[data-kind]');
+  if(b&&b.dataset.kind!==engine.s.p.kind){initialize(b.dataset.kind,true);announce('');}
+});
+function commitSetting(el) {
+  const k=el.dataset.setting;
+  if(!k)return;
+  if(!el.checkValidity()||!Number.isFinite(el.valueAsNumber)){
+    el.reportValidity();announce(inputs[k][0]+' accepts '+el.min+' to '+el.max+' '+inputs[k][1]+'.');
+    return;
+  }
+  const value=el.valueAsNumber;
+  const current=!running&&pinned!==null?engine.history.sample(pinned).p:engine.s.p;
+  if(value===Number(current[k].toPrecision(7)))return;
+  adjust({[k]:value},el.closest('label').firstElementChild.textContent+' → '+compact(value)+' '+inputs[k][1]);
+  announce('');
+}
+root.addEventListener('change',e=>commitSetting(e.target));
+root.addEventListener('keydown',e=>{
+  if(e.key==='Enter' && e.target.dataset.setting){e.preventDefault();commitSetting(e.target);}
+});
+$('control').addEventListener('change',e=>adjust({control:e.target.value},e.target.selectedOptions[0].textContent));
+$('rectifier').addEventListener('change',e=>{
+  preferredRectifier=e.target.value;
+  adjust({rectifier:preferredRectifier},e.target.selectedOptions[0].textContent);
+});
+$('handoff').addEventListener('click',measureHandoff);
+$('load-mode').addEventListener('change',e=>adjust({loadMode:e.target.value},e.target.selectedOptions[0].textContent+' load'));
+$('double-l').addEventListener('click',()=>runExperiment('double'));
+$('step-load').addEventListener('click',()=>runExperiment('load'));
+$('light-load').addEventListener('click',()=>runExperiment('light'));
+$('load-demo').addEventListener('click',loadStepDemo);
+$('events').addEventListener('change',e=>{
+  const value=e.target.value;if(value==='')return;
+  const m=marks[Number(value)];
+  if(!m||m.t<engine.history.at(0).t){updateMarks();announce('That marker has rolled out of the capture.');return;}
+  stop();lockedEnd=m.t+span*engine.s.p.T*.55;setPinned(m.t,true);e.target.value='';
+});
+$('channels-toggle').addEventListener('click',()=>{
+  const tray=$('channel-tray');tray.hidden=!tray.hidden;$('channels-toggle').setAttribute('aria-expanded',!tray.hidden);
+});
+$('channel-tray').addEventListener('change',e=>{
+  const k=e.target.dataset.channel;if(!k)return;
+  if(e.target.checked)enableChannel(k);
+  else{
+    if(selectedSignals.length===1){e.target.checked=true;announce('Keep at least one scope channel visible.');return;}
+    selectedSignals=selectedSignals.filter(x=>x!==k);syncChannels();draw();
+  }
+});
+$('ripple').addEventListener('click',()=>{
+  ripple=!ripple;$('ripple').setAttribute('aria-pressed',ripple);
+  if(ripple&&!selectedSignals.includes('vo'))enableChannel('vo');else draw();
+});
+$('span').addEventListener('change',e=>zoomTo(Number(e.target.value),pinned, .65));
+$('pan').addEventListener('click',()=>{
+  panTool=!panTool;$('pan').setAttribute('aria-pressed',panTool);canvas.classList.toggle('panning',panTool);
+});
+$('previous-edge').addEventListener('click',previousEdge);
+$('next-edge').addEventListener('click',()=>stepForward(false));
+$('next-cycle').addEventListener('click',()=>stepForward(true));
+$('latest').addEventListener('click',()=>{releaseInspection();if(!running)pinned=engine.s.t;syncSettings();draw();});
+$('measure-signal').addEventListener('change',e=>{measure=e.target.value;draw();});
+function captureCursor(){const s=currentSample();return {t:s.t,q:inspect(s)};}
+$('cursor-a').addEventListener('click',()=>{markerA=captureCursor();draw();});
+$('cursor-b').addEventListener('click',()=>{markerB=captureCursor();draw();});
+$('cursor-clear').addEventListener('click',()=>{resetCursors();draw();});
+svg.addEventListener('click',e=>{const part=e.target.closest('[data-probe]');if(part)chooseProbe(part.dataset.probe);});
+svg.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'&&e.key!==' ')return;
+  const part=e.target.closest('[data-probe]');
+  if(part){e.preventDefault();chooseProbe(part.dataset.probe);}
+});
+$('probe-bar').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-close-probe')){probe=null;circuitKey='';refreshProbe();draw();}
+  else if(b.dataset.addProbe)enableChannel(b.dataset.addProbe);
+});
+canvas.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!plotGeometry)return;
+  const x=acquisitionX(e),g=plotGeometry,pan=panTool||e.shiftKey;
+  const y=e.clientY-canvas.getBoundingClientRect().top;
+  if(x<g.left&&!pan){
+    const lane=Math.floor((y-21)/g.lane);
+    if(lane>=0&&lane<selectedSignals.length){measure=selectedSignals[lane];$('measure-signal').value=measure;draw();}
+    return;
+  }
+  const t=timeAtX(x);lockedEnd=g.hi;stop();hover=null;
+  drag={x,hi:g.hi,lo:g.lo,w:g.right-g.left,pan};
+  canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});
+  if(!pan)pinned=clamp(t,engine.history.at(0).t,engine.s.t);draw();
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!plotGeometry)return;
+  const x=acquisitionX(e);
+  if(drag){
+    if(drag.pan){
+      lockedEnd=drag.hi-(x-drag.x)/drag.w*(drag.hi-drag.lo);
+      lockedEnd=viewWindow()[1];
+    } else pinned=clamp(timeAtX(x),engine.history.at(0).t,engine.s.t);
+    draw();return;
+  }
+  hover=x>=plotGeometry.left&&x<=plotGeometry.right?clamp(timeAtX(x),engine.history.at(0).t,engine.s.t):null;
+  draw();
+});
+function endDrag(e){
+  if(!drag)return;
+  drag=null;hover=null;
+  if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+  if(pinned!==null)syncSettings(engine.history.sample(pinned).p);
+  draw();
+}
+canvas.addEventListener('pointerup',endDrag);
+canvas.addEventListener('pointercancel',endDrag);
+canvas.addEventListener('pointerleave',()=>{if(!drag){hover=null;draw();}});
+canvas.addEventListener('wheel',e=>{
+  if(!plotGeometry)return;
+  e.preventDefault();
+  const options=[.125,.25,.5,1,2,4,8,16,32,64,128],index=options.indexOf(span);
+  const value=options[clamp(index+(e.deltaY>0?1:-1),0,options.length-1)];
+  const x=acquisitionX(e);zoomTo(value,timeAtX(x),clamp((x-plotGeometry.left)/(plotGeometry.right-plotGeometry.left),0,1));
+},{passive:false});
+canvas.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();const s=currentSample();stop();
+  const hist=engine.history;
+  if(e.key==='Home'){setPinned(hist.at(0).t,true);return;}
+  if(e.key==='End'){setPinned(engine.s.t,true);return;}
+  if(e.shiftKey){if(e.key==='ArrowLeft')previousEdge();else stepForward(false);return;}
+  const i=e.key==='ArrowLeft'?hist.firstAfter(s.t-1e-10)-1:hist.firstAfter(s.t+1e-10);
+  setPinned(hist.at(clamp(i,0,hist.length-1)).t,true);
+});
+$('notes-open').addEventListener('click',()=>$('notes').showModal());
+$('notes-close').addEventListener('click',()=>$('notes').close());
+$('notes').addEventListener('click',e=>{if(e.target===$('notes')){const b=$('notes').getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$('notes').close();}});
+const observer=new ResizeObserver(()=>{if(engine)draw();});
+observer.observe($('circuit').parentElement);
+observer.observe(canvas.parentElement);
+changeSpeed(2,'range');
+const demo=new URLSearchParams(window.location.search).get('demo');
+if(demo==='synchronous')synchronousDemo();
+else if(demo==='load-step')loadStepDemo();
+else initialize('buck',true);
+})();
+</script>

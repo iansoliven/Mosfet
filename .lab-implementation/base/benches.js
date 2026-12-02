@@ -1,0 +1,51 @@
+(function benchesAsset(){
+"use strict";
+const U=ProbeUI,C=StationCharts,{esc,si,fmt}=C,{header,btn,seg,select,range,spec,meter,valLine}=U;
+const drawControls=(list,params,group)=>list.map(c=>range(c,params[c.key]??c.value,group)).join("");
+const SW=SwitchBench;const fixtures={inductive:"Clamped inductive",resistive:"Resistive load",buck:"Synchronous buck",recovery:"Double-pulse recovery"};
+const scopeParams=[spec("gate","Gate drive","V",3,12,.1),spec("rg","Gate resistance","Ω",1,60,1),spec("bus","Bus voltage","V",3,60,1),spec("load","Load current","A",.1,20,.1)];
+const scopeExtras=[spec("freq","Switching frequency","kHz",20,1000,10),spec("duty","Duty cycle","%",15,85,1),spec("temp","Junction temperature","°C",-40,150,5)];
+const initial={settled:"Periodic steady state",off:"Gate discharged",on:"Gate charged"};const speed={"0.25":"0.25×","0.5":"0.5×","1":"1×","2":"2×","4":"4×"};
+const optionRow=(n,html)=>`<div class="optrow"><label>${esc(n)}</label>${html}</div>`;
+function scopeLayout(s){const f=s.fixture,allowed=SW.availableTraces[f];return `<div class="instrument-grid"><div class="column left"><section class="card">${header("Oscilloscope","scope",select("fixture",fixtures,f,"Switching fixture"))}<div class="scope-stage inner-stage"><div class="stage-top"><span><i class="lamp"></i>TIME DOMAIN</span><span id="scope-runstats"></span></div><div id="scope-mount"></div><div class="stage-legend">${U.legend(s.channels.filter(k=>allowed.includes(k)).map(k=>[SW.traces[k].label,SW.traces[k].color]))}</div></div>
+<div class="bench-toolrow"><label>Cycles</label>${seg("cycles",{"1":"1","4":"4","12":"12"},String(s.cycles))}${btn(s.edgeZoom?"Full record":"Zoom to edge","edgezoom","zoom","btn")}<span class="filler"></span>${seg("cursor",{A:"A",B:"B"},s.scopeKey)} ${btn(s.dualTime?"Hide B":"Add cursor B","dualTime",null,"btn")}</div>
+<div class="readouts" id="scope-meters"></div><div class="vizline"><span>Point to inspect. Drag to hold an instant. Use ← and → to step.</span></div>
+<details class="accordion" ${s.traceOpen?"open":""} data-details="traces"><summary>Scope channels</summary><div class="scope-options">${allowed.map(k=>`<label class="toggle"><input type="checkbox" data-trace="${k}" ${s.channels.includes(k)?"checked":""}>${esc(SW.traces[k].name)}</label>`).join("")}</div></details></section>
+<section class="card">${header("Silicon at the cursor","layers",U.tag("Trench MOSFET"))}<div id="scene-host"></div><div id="layer-host"></div><div class="s-context" id="switch-observe"></div></section></div>
+<div class="column right"><section class="card">${header("Drive & load","sliders",btn("Reset","reset","reset","softbtn"))}<div class="controls-body">${drawControls(scopeParams,s.sw,"sw")}${f==="buck"?range(spec("dead","Dead time","ns",0,400,5),s.sw.dead,"sw"):""}</div><details class="accordion" data-details="swmore" ${s.swMore?"open":""}><summary>Timing & temperature</summary><div>${drawControls(scopeExtras,s.sw,"sw")}</div></details><div class="card-footer">${optionRow("Initial gate state",select("initial",initial,s.sw.initial,"Initial gate state"))}${optionRow("Run speed",select("speed",speed,String(s.speed),"Run speed"))}${btn("Restart from initial state","rewind","reset","softbtn")}</div></section>
+<section class="card">${header("Switching fixture","circuit")}<div class="sw-figure" id="fixture-image"></div><div class="s-context" id="fixture-info"></div></section>
+<section class="card">${header("Scope cursors","cross")}<div class="probe-body" id="scope-inspector"></div></section></div></div>`;}
+function calcWindow(s){if(s.dragWindow)return s.dragWindow;const T=SW.period(s.sw),span=T*s.cycles;if(s.edgeZoom&&s.zoomRange)return s.zoomRange;const start=Math.max(0,Math.floor(s.time/span)*span);return{start,end:start+span}}
+function scopeFrame(s){const win=calcWindow(s),allowed=s.channels.filter(k=>SW.availableTraces[s.fixture].includes(k));
+ const key=[s.fixture,JSON.stringify(s.sw),s.cycles,win.start,win.end,allowed.join(",")].join("/");
+ if(s.scopeCache?.key!==key){const values=SW.sampleWindow(s.fixture,win.start,win.end,s.sw,s.cycles===12?740:490);const lines=allowed.map(k=>({...SW.traces[k],key:k,name:SW.traces[k].label,points:values.map(v=>({x:v.time,y:v[k]||0}))}));s.scopeCache={key,values,lines,win,html:C.scope(lines,{...win,cursor:s.time})};const node=document.querySelector("#scope-mount");if(node)node.innerHTML=s.scopeCache.html;}
+ return s.scopeCache;}
+function closestEdge(s){const T=SW.period(s.sw),b=Math.max(0,s.time-.55*T),e=s.time+.6*T,all=SW.sampleWindow(s.fixture,b,e,s.sw,700);let best=null,score=-1;for(let i=1;i<all.length;i++){const a=all[i-1],v=all[i],ds=Math.abs(v.vd-a.vd)/(v.time-a.time);const weight=1+3*Math.abs(v.time-s.time)/T;if(ds/weight>score){best=v.time;score=ds/weight}}const w=Math.max(T*.065,Math.min(T*.35,(s.sw.rg+2)*8e-9));return {start:Math.max(0,best-w/2),end:Math.max(0,best-w/2)+w,center:best};}
+function switchRead(s,host,draw=true){const cache=scopeFrame(s),selected=s.dualTime&&s.scopeKey==="B"?s.timeB:s.time,time=s.hoverTime??selected,v=SW.sample(s.fixture,time,s.sw),a=SW.sample(s.fixture,s.time,s.sw);
+ const out=document.querySelector("#scope-mount svg"),curs=out.querySelector("[data-cursors]"),height=out.viewBox.baseVal.height;
+ let lines=C.cursorMarkup(cache.win.start,cache.win.end,s.time,s.timeB,s.dualTime,height);
+ if(s.hoverTime!=null){const x=83+(time-cache.win.start)/(cache.win.end-cache.win.start)*707;lines+=`<path d="M${x} 15V${height-29}" stroke="#eaf1f1" stroke-dasharray="1 3" stroke-width="1.3"/>`}
+ curs.innerHTML=lines;out.setAttribute("aria-valuenow",String(time));
+ document.getElementById("scope-runstats").textContent=(s.hoverTime!=null?"Preview":s.running?"Running":"Hold")+" · cycle "+v.cycle;
+ document.getElementById("scope-meters").innerHTML=meter(s.hoverTime!=null?"Preview time":"Time · "+s.scopeKey,si(time,"s"),true)+meter("VGS",si(v.vg,"V"))+meter("VDS",si(v.vd,"V"))+meter("ID",si(v.id,"A"));
+ document.getElementById("switch-observe").innerHTML=`<b>${esc(v.state)}</b><p class="context-text">${esc(v.detail)}</p><p class="footnote">The cross-section follows instantaneous terminal bias. Carrier paths and internal power-cell fields are qualitative.</p>`;
+ const b=SW.sample(s.fixture,s.timeB,s.sw);
+ document.getElementById("scope-inspector").innerHTML=valLine("Cursor A",si(s.time,"s"))+(s.dualTime?valLine("Cursor B",si(s.timeB,"s"))+valLine("Δt  (B − A)",si(s.timeB-s.time,"s"))+valLine("ΔVDS",si(b.vd-a.vd,"V"))+valLine("∫ IG dt  (A to B)",si(b.qg-a.qg,"C")):"")+valLine("Gate charge",si(v.qg,"C"))+valLine("Gate current",si(v.ig,"A"));
+ if(draw){const p={...U.defaults("trench"),vg:v.vg,vd:v.vd,temp:s.sw.temp};const m={...U.powerModel("trench",p),current:v.id,diode:v.diode,channelCurrent:v.channel,region:v.state};host("trench",p,m,{active:v.active},v);
+ document.getElementById("fixture-image").innerHTML=SW.circuit(s.fixture,v,s.sw);document.getElementById("fixture-info").innerHTML=`<p class="context-text">${esc(SW.fixtures[s.fixture].description)}</p><p class="footnote">${esc(SW.fixtures[s.fixture].assumption||"")}</p>`;}}
+function ateLayout(s){const d=Measurements.list.find(x=>x.id===s.test);return `<div class="instrument-grid"><div class="column left"><section class="card">${header("Measurement trace","curve",select("test",Object.fromEntries(Measurements.list.map(v=>[v.id,v.name])),d.id,"ATE measurement"))}
+<div class="readout-copy" id="ate-plot-title"></div><div class="plotwrap" id="plot-mount"></div><div class="plot-footer"><span class="plot-key"><i></i> Swept measurement</span><span>Click or drag the cursor to inspect a sample</span></div><div class="readouts" id="ate-meters"></div></section>
+<section class="card">${header("Silicon at the test point","layers")}<div id="scene-host"></div><div id="layer-host"></div><div class="s-context" id="ate-observe"></div></section></div>
+<div class="column right"><section class="card">${header("Test conditions","sliders",btn("Reset","reset","reset","softbtn"))}<div class="controls-body">${drawControls(d.controls,s.ateParams,"ate")}</div></section>
+<section class="card">${header("Force & measure","circuit")}<div class="context-body"><h3>Force</h3><p class="context-text">${esc(d.force)}</p><h3 style="margin-top:10px">Measure</h3><p class="context-text">${esc(d.measure)}</p></div></section>
+<section class="card">${header("Extraction result","target")}<div class="context-body" id="ate-extraction"></div></section></div></div>`;}
+function ateRead(s,host){const key=s.test+JSON.stringify(s.ateParams);if(s.ateCache?.key!==key){s.ateCache={key,run:Measurements.run(s.test,s.ateParams)};s.pointIndex=null;}
+ const r=s.ateCache.run,i=U.clamp(s.pointIndex??r.pickIndex,0,r.points.length-1),p=r.points[i];s.plotData={kind:"ate",points:r.points};document.getElementById("ate-plot-title").textContent=r.title;
+ const preserveFocus=document.activeElement?.classList?.contains("plot-svg");document.getElementById("plot-mount").innerHTML=C.plot({series:[{points:r.points}],mark:p,log:r.displayScale==="log",xlabel:`${r.xLabel} (${r.unitX})`,ylabel:`${r.yLabel} (${r.unitY})`});if(preserveFocus)document.querySelector("#plot-mount svg")?.focus({preventScroll:true});
+ document.getElementById("ate-meters").innerHTML=meter(r.label,r.readout,true)+meter("Gate bias",si(p.vg,"V"))+meter("Drain bias",si(p.vd,"V"))+meter("Drain current",si(p.id,"A"));
+ document.getElementById("ate-observe").innerHTML=`<b>${esc(r.highlight)}</b><p class="context-text">${esc(p.caption||r.explanation)}</p>`;
+ document.getElementById("ate-extraction").innerHTML=`<h3>${esc(r.readout)}</h3><p class="context-text">${esc(r.explanation)}</p><p class="footnote">${esc(r.conditions)}</p><p class="footnote">${esc(r.modelNote)}</p><p class="footnote"><a href="${esc(r.reference.url)}" target="_blank" rel="noopener">${esc(r.reference.title)}</a></p>`;
+ const id=r.device||"trench",params={...U.defaults(id),vg:p.vg,vd:p.vd,vb:p.vb||0,temp:s.ateParams.temp??25,...(s.test==="threshold"?{width:2000}:{})};
+ const base=U.model(id,params),m={...base,current:p.id,...(p.diode!=null?{diode:p.diode}:{}),...(p.channel!=null?{channelCurrent:p.channel}:{})};host(id,params,m,{},p);}
+window.ExperimentBenches={scopeLayout,switchRead,scopeFrame,closestEdge,calcWindow,ateLayout,ateRead,speed};
+})();

@@ -1,0 +1,52 @@
+--- a/dist/measurements.js
++++ b/dist/measurements.js
+@@ -74,6 +74,7 @@
+   function settingsFor(lesson, raw) {
+     const values = {};
+     for (const c of lesson.controls) values[c.key] = clamp(num(raw[c.key], c.value), c.min, c.max);
++    if (lesson.id === "threshold") values.drainConnection = raw.drainConnection === "tied" ? "tied" : "fixed";
+     values.temp ??= 25;
+     values.device = "trench";
+     return values;
+@@ -127,7 +128,8 @@
+   }
+ 
+   function transfer(vg, p) {
+-    const s = {vg, vd:0.1, vb:-p.body, temp:p.temp, length:2, tox:12, doping:16.5, width:2000};
++    const vd = p.drainConnection === "tied" ? vg : 0.1;
++    const s = {vg, vd, vb:-p.body, temp:p.temp, length:2, tox:12, doping:16.5, width:2000};
+     if (root.MosPhysics && typeof root.MosPhysics.model === "function") {
+       const m = root.MosPhysics.model("nmos", s);
+       return {id:m.current, vt:m.vt};
+@@ -139,15 +141,16 @@
+     const nUt = 1.35 * kT;
+     const beta = 0.119 * Math.pow(298.15/T, 1.5);
+     const soft = arg => arg > 40 ? arg : Math.log1p(Math.exp(arg));
+-    const source = soft((vg-vt)/(2*nUt)), drain = soft((vg-vt-0.1)/(2*nUt));
++    const source = soft((vg-vt)/(2*nUt)), drain = soft((vg-vt-vd)/(2*nUt));
+     return {id: 2*nUt*nUt*beta*(source*source-drain*drain), vt};
+   }
+   function threshold(p) {
+     const target = p.criterion * 1e-3;
+-    const v = bisect(-1, 5, x => transfer(x,p).id-target);
+-    const points = axis(Math.max(-0.5, v-0.48), v+0.56, 95, [v]).map(x => {
++    const tied = p.drainConnection === "tied";
++    const v = bisect(tied ? 0 : -1, 5, x => transfer(x,p).id-target);
++    const points = axis(Math.max(tied ? 0 : -0.5, v-0.48), v+0.56, 95, [v]).map(x => {
+       const m = transfer(x,p);
+-      return {x, y:m.id*1000, vg:x, vd:0.1, id:m.id, vb:-p.body,
++      return {x, y:m.id*1000, vg:x, vd:tied ? x : 0.1, id:m.id, vb:-p.body,
+         caption:"ID = " + fixed(m.id*1e3,4) + " mA at VGS = " + fixed(x,3) + " V"};
+     });
+     const vt = transfer(v,p).vt;
+@@ -158,7 +161,9 @@
+         fixed(v,3) + " V. The charge model gives a threshold parameter of " + fixed(vt,3) +
+         " V. Changing the extraction current changes the reported voltage.",
+       highlight:"Source-end inversion layer",regionKey:"channel",device:"nmos",
+-      conditions:"Planar NMOS · W/L = 2000/2 µm · VDS 100 mV · VSB " + fixed(p.body,1) +
++      force:tied ? "Tie gate and drain at the DUT. Sweep the common node against the grounded source and measure its current. A separate body supply sets VSB. This DC fixture assumes negligible gate leakage." :
++        "Hold VDS at 100 mV. Sweep VGS with a gate SMU. A separate body supply sets VSB.",
++      conditions:"Planar NMOS · W/L = 2000/2 µm · "+(tied ? "VG = VD" : "VDS 100 mV")+" · VSB " + fixed(p.body,1) +
+         " V · Tj " + p.temp + " °C",metrics:{gateV:v,criterionA:target,modelVt:vt}};
+   }
+ 
