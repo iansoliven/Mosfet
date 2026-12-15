@@ -418,6 +418,7 @@
       time: t, cycle: n + 1, phase: within / x.T, command: e.name, fixture: x.fixture}, y);
     // The source and body are strapped. Terminal currents are signed into the DUT.
     result.sourceCurrent = -result.id - result.ig;
+    result.power = result.vd * result.id;
     return result;
   }
 
@@ -462,6 +463,7 @@
   }
 
   const traces = Object.freeze({
+    power: {label:"PD", name:"Drain power (VDS × ID)", unit:"W", color:"#ffac66"},
     vg: {label:"VGS", name:"Gate–source voltage", unit:"V", color:"#6dd6bb"},
     vd: {label:"VDS", name:"Drain–source voltage", unit:"V", color:"#78b7f3"},
     id: {label:"ID", name:"Total drain current", unit:"A", color:"#efac78"},
@@ -488,10 +490,10 @@
   const traceOrder = Object.keys(traces);
   const gateTraces = ["driverCommand","ig","qg","qgd","igd"];
   const availableTraces = {
-    inductive: ["vg","vd","id",...gateTraces,"channel","clampCurrent","sourceCurrent","loadCurrent"],
-    resistive: ["vg","vd","id",...gateTraces,"channel","sourceCurrent","loadCurrent"],
-    buck: ["vg","vd","id",...gateTraces,"diode","channel","capacitive","outputCharge","highCurrent","sourceCurrent","loadCurrent"],
-    recovery: ["vg","vd","id","driverGate","driverCommand","driverCurrent","driverCharge","driverQgd","driverIgd",
+    inductive: ["vg","vd","id","power",...gateTraces,"channel","clampCurrent","sourceCurrent","loadCurrent"],
+    resistive: ["vg","vd","id","power",...gateTraces,"channel","sourceCurrent","loadCurrent"],
+    buck: ["vg","vd","id","power",...gateTraces,"diode","channel","capacitive","outputCharge","highCurrent","sourceCurrent","loadCurrent"],
+    recovery: ["vg","vd","id","power","driverGate","driverCommand","driverCurrent","driverCharge","driverQgd","driverIgd",
       "diode","stored","capacitive","outputCharge","ig","qg","sourceCurrent","loadCurrent"]
   };
   const references = [

@@ -27,20 +27,19 @@ function quantitativeMap(id,c,layer){if(layer!=="field"&&layer!=="potential")ret
  }}
  return `<g pointer-events="none">${out}</g>`;}
 function fieldArrowLength(magnitude){return 7+3.7*U.clamp(Math.log10(magnitude/1e3),0,5);}
-function fieldKey(viewBox){
- const [x,y,w,h]=viewBox.split(" ").map(Number);
+function fieldKey(){
  const entries=[1,100].map((k,i)=>`<g transform="translate(${8+i*79} 13)">${StationSections.simpleArrow(0,0,fieldArrowLength(k*1e5),0,"#dcc4f8")}<text x="27" y="3" fill="#f1eaf8" font-size="10">${k} kV/cm</text></g>`).join("");
- return `<g transform="translate(${x+w-175} ${y+h-25})" role="img" aria-label="Electric-field arrow lengths for one and one hundred kilovolts per centimetre" pointer-events="none"><rect width="168" height="21" rx="4" fill="#23313f"/>${entries}</g>`;
+ return `<g id="field-key" transform="translate(665 315)" role="img" aria-label="Electric-field arrow lengths for one and one hundred kilovolts per centimetre" pointer-events="none"><rect width="168" height="21" rx="4" fill="#23313f"/>${entries}</g>`;
 }
 function sectionArt(id,c,view){
  const core=U.isCore(id),layer=c.layer,layout=view==="layout";
- const safeCtx=core&&(layer==="field"||layer==="potential")?{...c,layer:"structure"}:c;const sc=markup(id,safeCtx,view);
+ const safeCtx=core&&(layer==="field"||layer==="potential")?{...c,layer:"structure",mapLayer:true}:c;const sc=markup(id,safeCtx,view);
  let art=sc.markup;
  if(!layout){if(core)art+=quantitativeMap(id,c,layer);else if(layer==="field")art+=sc.field||"";else if(layer==="potential")art+=(sc.potential||sc.field||"");else if(layer==="carriers")art+=sc.charge||"";}
  return {sc,art};
 }
 function stage(id,c,state,{secondary=false,measurePoint=null}={}){
- const {view="section",zoom=false}=state,layer=state.layer||"carriers",core=U.isCore(id);
+ const {view="section"}=state,layer=state.layer||"carriers",core=U.isCore(id);
  const {sc,art}=sectionArt(id,c,view),m=c.m,layout=view==="layout",isPower=U.isPower(id);
  const current=m.current||0,active=!!(m.nFlux||m.pFlux||Math.abs(current)>1e-13||Math.abs(measurePoint?.id||0)>1e-9||c.active==="diode"||c.active==="channel");
  let electron=sc.paths||[],hole=sc.holePaths||[],diode=[],reverse=core?(id==="pmos"?c.vd>0:c.vd<0):isPower?c.vd<0:false;
@@ -54,13 +53,30 @@ function stage(id,c,state,{secondary=false,measurePoint=null}={}){
  for(let j=0;j<9;j++){if(layer==="current"){tr+=`<path data-flow="${index}" data-step="${j/9}" d="m-3.2-2.3 4.9 2.3-4.9 2.3" fill="none" stroke="#ffe3a0" stroke-width="1.9" stroke-linecap="round"/>`;}else{tr+=`<circle data-flow="${index}" data-step="${j/9}" r="${typ==="electron"?2.6:3.1}" fill="${typ==="hole"?"#795147":clr}" stroke="${typ==="hole"?"#ffd39c":"#163e45"}" stroke-width="${typ==="hole"?1.5:1}"/>`;}}
  if(layer==="carriers")tr+=`<path data-flow="${index}" data-step=".602" d="m-4-3 6 3-6 3" fill="none" stroke="${clr}" stroke-width="2" stroke-linecap="round"/>`;
  }}}
- const p=state.probes?.[state.probeKey||"A"]||sc.defaultProbe;const vb=zoom&&!layout?`${U.clamp(p.x-230,20,360)} ${U.clamp(p.y-101,4,128)} 460 202`:"0 0 840 340";
+ const enlarged=core&&!layout&&showFlow;
+ let legendNote='<span class="legend-spacer">Geometry magnified</span>';
+ if(enlarged){
+   const heightLabel=id==="moscap"&&m.mode!=="inversion"?m.region:
+     m.mode==="weak"?"Weak inversion":"Height shows |Qinv|";
+   const charge=v=>{const value=Math.abs(v)*1e5;return value<.01?"<0.01":fmt(value,1);};
+   const values=id==="moscap"||m.junctionForward?"":`<b>S ${esc(charge(m.qsrc))}</b><b>D ${esc(charge(m.qdr))} nC/cm²</b>`;
+   legendNote=`<span class="charge-endpoints" title="Source and drain magnitudes of mobile sheet charge. The vertical profile is enlarged for visibility.">${heightLabel} ${values}</span>`;
+ }
  let key=[["n-type","#83b4cf"],["p-type","#dba39a"],["Gate oxide","#edc77b"]];
- if(!layout&&layer==="carriers"){if(id==="pmos")key.push(["Holes","#ffcea0","ring"]);else if(c.id!=="moscap")key.push(["Electrons","#8feadc","dot"]);if(diode.length)key.push(["Diode current","#ffcea0","dot"]);}if(layer==="field")key.push(["E-field","#bf9be6"]);if(layer==="potential")key.push(["Equipotentials","#c6b0e9"]);if(layer==="current")key.push(["Conventional current","#f7d585"]);
- const selectedLayer=layers[layer]?.[0]||"Structure";const sub=layout?"Plan view":zoom?"Local detail · 1.8×":"Transverse section";const status=layout?"Cut A–A′":core?"Analytical model":U.isPower(id)?"Schematic geometry":"Circuit model";
- const h=`<div class="device-stage inner-stage"><div class="stage-top"><span><i class="lamp ${state.running===false?"stopped":""}"></i>${esc(layout?"TOP VIEW":"SECTION A–A′")}<span class="top-slice-hint"> / ${esc(sub)}</span></span><span>${esc(status)}</span></div><svg class="device-svg" id="silicon-view" role="group" tabindex="0" aria-label="${esc(U.names[id])} ${layout?"layout, drag the section line":"cross-section. Click or use arrow keys to move the probe."}" viewBox="${vb}">${art}${!layout&&core&&layer==="field"?fieldKey(vb):""}<g pointer-events="none" id="flux">${tr}</g><g pointer-events="none" id="probe-marks"></g></svg><div class="stage-legend">${U.legend(key)}${!layout&&core&&layer==="potential"?`<span class="color-legend"><i></i>${fmt(-(c.colorRange||1),2)} to +${fmt(c.colorRange||1,2)} V vs source</span>`:""}${!layout&&core&&layer==="field"?'<span>Length varies with log |E|. Probe for kV/cm.</span>':""}<span class="legend-spacer">Geometry magnified</span></div></div>`;
+ if(!layout&&layer==="carriers"){if(id==="pmos"||id==="moscap"&&m.mode==="accumulation")key.push(["Holes","#ffcea0","ring"]);else if(id!=="moscap"||m.channel>.07)key.push(["Electrons","#8feadc","dot"]);if(diode.length)key.push(["Diode current","#ffcea0","dot"]);}if(layer==="field")key.push(["E-field","#bf9be6"]);if(layer==="potential")key.push(["Equipotentials","#c6b0e9"]);if(layer==="current")key.push(["Conventional current","#f7d585"]);
+ const direction=reverse?"D → S":"S → D";
+  const flowLabel=core&&id!=="moscap"&&!layout&&showFlow?
+    !active?"Zero net flow":layer==="current"? "ID  "+(current>0?"D → S":"S → D"):
+    (id==="pmos"?"Holes  ":"Electrons  ")+direction : "";
+  const sub=layout?"Plan view":"Transverse section";const status=layout?"Cut A–A′":core?"Analytical model":U.isPower(id)?"Schematic geometry":"Circuit model";
+ const h=`<div class="device-stage inner-stage"><div class="stage-top"><span><i class="lamp ${state.running===false?"stopped":""}"></i>${esc(layout?"TOP VIEW":"SECTION A–A′")}<span class="top-slice-hint"> / ${esc(sub)}</span></span><span>${flowLabel?`<span class="direction-label">${flowLabel} · </span>`:""}${esc(status)}</span></div><div class="section-window"><svg class="device-svg" id="silicon-view" role="group" tabindex="0" aria-label="${esc(U.names[id])} ${layout?"layout, drag the section line":"cross-section. Click or use arrow keys to move the probe."}" viewBox="0 0 840 340"><g id="sample-art">${art}</g>${!layout&&core&&layer==="field"?fieldKey():""}<g pointer-events="none" id="flux">${tr}</g><g pointer-events="none" id="probe-marks"></g></svg>${StationOptics.locator()}</div><div class="stage-legend">${U.legend(key)}${!layout&&core&&layer==="potential"?`<span class="color-legend"><i></i>${fmt(-(c.colorRange||1),2)} to +${fmt(c.colorRange||1,2)} V vs source</span>`:""}${!layout&&core&&layer==="field"?'<span>Length varies with log |E|. Probe for kV/cm.</span>':""}${legendNote}</div></div>`;
  return{html:h,sc,groups};}
-function marks(st){if(st.view==="layout")return "";let view=st.probeKey||"A";return Object.entries(st.probes||{}).filter(([k,v])=>v&&(k==="A"||st.dual)).map(([k,p])=>{let col=k==="A"?"#f3c36e":"#83dece",x=p.x,y=p.y,tx=Math.max(15,x-42),ty=Math.max(20,y-36);return `<g opacity="${k===view?1:.72}"><circle cx="${x}" cy="${y}" r="8" fill="none" stroke="#173b42" stroke-width="3.8"/><circle cx="${x}" cy="${y}" r="8" fill="none" stroke="${col}" stroke-width="1.8"/><path d="M${x-13} ${y}h7m12 0h7M${x} ${y-13}v7m0 12v7" stroke="${col}" stroke-width="1.2"/><path d="M${x-6} ${y-7}L${tx+12} ${ty+7}" stroke="${col}" stroke-width="1.45"/><rect x="${tx-2}" y="${ty-4}" width="22" height="21" rx="4" fill="${col}" stroke="#344842"/><text x="${tx+9}" y="${ty+11}" fill="#252f29" font-size="13" text-anchor="middle" font-weight="700">${k}</text></g>`}).join("");}
+function marks(st,ctx){if(st.view==="layout")return "";let view=st.probeKey||"A";return Object.entries(st.probes||{}).filter(([k,v])=>v&&(k==="A"||st.dual)).map(([k,p])=>{let col=k==="A"?"#f3c36e":"#83dece",x=p.x,y=p.y,tx=Math.max(15,x-42),ty=Math.max(16,y>139&&y<171?y-67:y-36);
+ const location=StationOptics.projection(ctx,p);
+ const zoom=st.camera.z;
+ const scale=1/Math.pow(zoom,.8);
+ const transform=`translate(${location.x} ${location.y}) scale(${scale}) translate(${-x} ${-y})`;
+ return `<g transform="${transform}" opacity="${k===view?1:.72}"><circle cx="${x}" cy="${y}" r="8" fill="none" stroke="#173b42" stroke-width="3.8"/><circle cx="${x}" cy="${y}" r="8" fill="none" stroke="${col}" stroke-width="1.8"/><path d="M${x-13} ${y}h7m12 0h7M${x} ${y-13}v7m0 12v7" stroke="${col}" stroke-width="1.2"/><path d="M${x-6} ${y-7}L${tx+12} ${ty+7}" stroke="${col}" stroke-width="1.45"/><rect x="${tx-2}" y="${ty-4}" width="22" height="21" rx="4" fill="${col}" stroke="#344842"/><text x="${tx+9}" y="${ty+11}" fill="#252f29" font-size="13" text-anchor="middle" font-weight="700">${k}</text></g>`}).join("");}
 function prepareFlows(host,groups){return groups.map(g=>{const line=host.querySelector(`[data-flowpath="${g.id}"]`);if(!line)return null;let len=line.getTotalLength(),pos=[];for(let i=0;i<=96;i++){let p=line.getPointAtLength(i/96*len);pos.push([p.x,p.y])}return{...g,pos,nodes:[...host.querySelectorAll(`[data-flow="${g.id}"]`)].map(node=>[node,Number(node.dataset.step)])}}).filter(Boolean)}
 function motion(arr,phase){for(const g of arr){for(const [n,delta] of g.nodes){const f=((phase*g.dir+delta)%1+1)%1*95,k=Math.floor(f),p=g.pos[k],q=g.pos[k+1],x=p[0]+(q[0]-p[0])*(f-k),y=p[1]+(q[1]-p[1])*(f-k);if(n.tagName==="circle"){n.setAttribute("cx",x.toFixed(1));n.setAttribute("cy",y.toFixed(1))}else n.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI+(g.dir<0?180:0)})`);}}}
 function layerbar(current){return `<div class="layerbar" role="group" aria-label="Physical overlay"><span class="layer-label">Overlay</span>${Object.entries(layers).map(([k,[s,ic]])=>`<button class="layer-btn" data-set="layer" data-value="${k}" aria-pressed="${k===current}">${U.ico(ic)}${s}</button>`).join("")}</div>`}

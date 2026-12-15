@@ -21,6 +21,21 @@ assert.ok(model({vb:-1}).current<on.current && model({vb:-1}).vt>on.vt);
 near(model({vb:-1,vg:3+model({vb:-1}).vt-on.vt}).current,on.current,1e-11,"body-effect current recovery");
 const mirror = mos.model("pmos",{...base,vg:-3,vd:-.1});
 assert.ok(mirror.qsrc>mirror.qdr && mirror.qdr>0 && mirror.current<0);
+for(const id of ["nmos","pmos"]){
+  const sign=id==="nmos"?1:-1;
+  for(const vg of [0,1.1,3])for(const vd of [-.3,0,.1,2,3]){
+    const s={...base,vg:sign*vg,vd:sign*vd}, m=mos.model(id,s);
+    const sheet=x=>mos.inversionSheet(id,s,m,x);
+    near(sheet(0),m.qsrc,1e-14,"source sheet charge");
+    near(sheet(1),m.qdr,1e-14,"drain sheet charge");
+    if(vd===0)near(sheet(.5),m.qsrc,1e-14,"uniform sheet at zero drain bias");
+    const lo=Math.min(m.qsrc,m.qdr),hi=Math.max(m.qsrc,m.qdr);
+    for(let i=1;i<20;i++){
+      const q=sheet(i/20);
+      assert.ok(q>=lo-1e-14 && q<=hi+1e-14 && sign*q<=0);
+    }
+  }
+}
 const ac = mos.cv("moscap",{...base,vg:-2}), thin = mos.cv("moscap",{...base,vg:-2,tox:6});
 near(thin.cox/ac.cox,2,1e-12,"oxide capacitance per area");
 assert.ok(thin.low>ac.low && ac.low<=ac.cox && ac.high<=ac.low);

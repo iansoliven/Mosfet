@@ -136,7 +136,11 @@
       block(x0,top-12,x1-x0,12,"metal","Source metal",detail.sourceMetal,P.metal,"metal");
     }
     function channel(d,poly) {
-      if(ch>.015) surface.push(stroke(d,P.channel,1.25+3.4*ch,.21+.79*ch));
+      if(ch>.015){
+        const width=1.25+4.5*ch;
+        surface.push(stroke(d,"#124757",width+1.2,.25+.7*ch));
+        surface.push(stroke(d,"#14af9f",width,.22+.78*ch));
+      }
       regions.push({poly,kind:ch>.12?"channel":"body",region:ch>.12?"Inversion channel":"Gated p-body surface",
         detail:ch>.12?detail.channel:"The local gate field controls surface charge. Raising gate voltage can create an electron inversion layer here."});
     }

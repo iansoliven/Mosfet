@@ -19,11 +19,44 @@ function paramsCard(st){const id=st.device,s=st.s,core=U.isCore(id),power=U.isPo
  const clm=id==="nmos"||id==="pmos"?optionToggle("clm",s.clm,"Channel-length modulation"):"";
  const cell=power?PowerSections.info[id]:null;
  const geometry=power?select("geometry",{custom:"Custom",low:cell.variantLow,nominal:"Nominal geometry",high:cell.variantHigh},s.variant===0?"low":s.variant===.5?"nominal":s.variant===1?"high":"custom","Cell geometry preset")+range(spec("variant",cell.variation,"",0,1,.01),s.variant)+`<p class="footnote">The geometry view uses a shared DC model. Use the field references to measure a specified silicon region.</p>`:"";
- return `<section class="card">${header(core||power?"Bias controls":"Circuit controls","sliders",btn("Reset","reset","reset","softbtn"))}<div class="controls-body" id="bias-main">${main.map(q=>range(q,s[q.key])).join("")}${switchD}${clm}${power?'<p class="hintline">Body and source share a contact in this preset.</p>':""}</div>${core||power?`<details class="accordion" data-details="process" ${st.procOpen?"open":""}><summary>${power?"Cell geometry":"Device parameters"}</summary><div>${power?geometry:add.map(q=>range(q,s[q.key])).join("")}</div></details>`:""}</section>`;}
-function layout(st){const id=st.device;return `<div class="instrument-grid"><div class="column left"><section class="card">${header("Device cross-section","layers",select("device",U.groups,id,"Select device"))}
-<div class="vizline"><div class="row-flex" style="gap:9px">${seg("view",{section:"Cross-section",layout:"Top view"},st.view)}<span class="top-slice-hint">${st.view==="layout"?"Set the cut plane":"A–A′ cut plane"}</span></div><div class="view-tools">${btn(st.zoom?"1×":"1.8×","zoom","zoom","square zoomer","aria-label=\"Toggle cross-section magnification\"")}</div></div><div id="scene-host"></div><div id="slice-host"></div><div id="layer-host"></div><div class="readouts" id="device-readouts"></div></section>
-<section class="card">${header("Curve tracer","curve",seg("plot",plotsFor(id),st.plot))}<div id="plot-tools"></div><div class="plotwrap" id="plot-mount"></div><div class="plotwrap" id="current-plot" hidden></div><div class="plot-footer" id="plot-foot"></div></section><div id="compare-host"></div></div>
-<div class="column right">${paramsCard(st)}<section class="card">${header("Physical probe","cross",`<div class="probe-tools">${seg("probeKey",st.dual?{A:"A",B:"B"}:{A:"A"},st.probeKey)}${btn(st.dual?"− B":"+ B","dual",null,"softbtn",`aria-label="${st.dual?"Remove":"Add"} probe B"`)}</div>`)}<div class="probe-body" id="probe-info"></div><div class="bench-toolrow">${btn("Save probes","save-probes","pin","softbtn")}${btn("Recall probes","recall-probes",null,"softbtn",'id="recall-probes"')}</div></section>
+ return `<section class="card bias-card">${header(core||power?"Bias controls":"Circuit controls","sliders",btn("Reset","reset","reset","softbtn"))}<div class="controls-body" id="bias-main">${main.map(q=>range(q,s[q.key])).join("")}${switchD}${clm}${power?'<p class="hintline">Body and source share a contact in this preset.</p>':""}</div>${core||power?`<details class="accordion" data-details="process" ${st.procOpen?"open":""}><summary>${power?"Cell geometry":"Device parameters"}</summary><div>${power?geometry:add.map(q=>range(q,s[q.key])).join("")}</div></details>`:""}</section>`;}
+function layout(st){
+ const id=st.device;
+ return `<div class="instrument-grid station-grid">
+ <div class="column left">
+   <section class="card device-card">
+     <div class="device-bar">
+       <div class="device-menu">${U.ico("chip")}${select("device",U.groups,id,"Select device")}</div>
+       ${seg("view",{section:"Cross-section",layout:"Top view"},st.view)}
+       <div class="view-tools">${StationOptics.controls()}${btn("","focus-view","expand","square",'aria-label="Expand silicon view" title="Expand silicon view"')}</div>
+     </div>
+     <div id="scene-host"></div>
+     <div id="slice-host"></div><div class="overlay-row"><div id="layer-host"></div>
+        <div id="sheet-scale" hidden>
+          ${id==="nmos"||id==="pmos"?`<label class="zero-outline" title="Compare the channel with the same gate and body biases at zero drain voltage.">
+            <input type="checkbox" data-option="zeroOutline" ${st.zeroOutline?"checked":""}>
+            <span aria-hidden="true"></span>VDS = 0 outline
+          </label>`:""}
+          <label for="sheet-gain" title="Enlarge the drawn sheet of mobile charge. Model depths stay fixed.">Channel height</label>
+          <input id="sheet-gain" aria-label="Channel height multiplier" type="range" min="1" max="5" step=".25" value="${st.sheetGain}">
+          <output for="sheet-gain">${fmt(st.sheetGain)}×</output>
+        </div>
+     </div>
+     <div class="readouts" id="device-readouts"></div>
+     ${BiasSweep.bar(st)}
+   </section>
+   <section class="card tracer-card">
+     ${header("Curve tracer","curve",seg("plot",plotsFor(id),st.plot))}
+     <div id="plot-tools"></div>
+     <div class="plotwrap" id="plot-mount"></div>
+     <div class="plotwrap" id="current-plot" hidden></div>
+     <div class="plot-footer" id="plot-foot"></div>
+     <div id="slope-metrics"></div>
+     <div id="family-tools"></div>
+   </section>
+   <div id="compare-host"></div>
+ </div>
+<div class="column right">${paramsCard(st)}<section class="card probe-card">${header("Physical probe","cross",`<div class="probe-tools">${seg("probeKey",st.dual?{A:"A",B:"B"}:{A:"A"},st.probeKey)}${btn(st.dual?"− B":"+ B","dual",null,"softbtn",`aria-label="${st.dual?"Remove":"Add"} probe B"`)}</div>`)}${U.isCore(id)?`<div class="probe-jumps">${btn(id==="moscap"?"Interface":"Source end","probe-source",null,"softbtn")}${btn(id==="moscap"?"Oxide":"Center","probe-center",null,"softbtn")}${btn(id==="moscap"?"Bulk":"Drain end","probe-drain",null,"softbtn")}</div>`:""}<div class="probe-body" id="probe-info"></div><div class="bench-toolrow">${btn("Save probes","save-probes","pin","softbtn")}${btn("Recall probes","recall-probes",null,"softbtn",'id="recall-probes"')}</div></section>
 <div id="topology-host"></div><section class="card">${header("Device behavior","book")}<div class="context-body" id="dc-context"></div>${U.isPower(id)?`<div class="bench-toolrow">${btn("Blocking-field reference","field-blocking","field","softbtn")}${btn("Drift-current reference","field-transport","carrier","softbtn")}</div>`:id==="bcd"?`<div class="bench-toolrow">${btn("Explore bulk substrate coupling","bcd-coupling","circuit","softbtn")}</div>`:U.isCore(id)?`<div class="bench-toolrow">${btn("Equilibrium p–n junction","field-junction","field","softbtn")}</div>`:""}</section></div></div>`;}
 function curve(st,hostContext){const id=st.device,s=st.s,m=hostContext.m,kind=st.plot;const data={kind,series:[],mark:null},g=C.green;
  const add=(points,name,color=g,dash=false,width=2.5)=>{const z={points,name,color,dash,width};data.series.push(z);return z};
@@ -45,7 +78,7 @@ function curve(st,hostContext){const id=st.device,s=st.s,m=hostContext.m,kind=st
    st.refs.forEach((ref,index)=>{
      if(ref.id!==id)return;
      const label="Ref "+(index+1)+" · "+fmt(ref.s.tox,1)+" nm";
-     add(sweep(ref.s).map(({x,y})=>({x,y:value(y,field)})),label,index?"#76669e":"#a37138",true,1.8);
+     add(sweep(ref.s).map(({x,y})=>({x,y:value(y,field)})),label,index?"#76669e":"#a37138",true,1.8).params=ref.s;
    });
    const reading=MosPhysics.cv(id,s,m);data.mark={x:s.vg,y:value(reading,field)};data.ymin=0;
    if(normalized)data.ymax=1;
@@ -69,17 +102,41 @@ function curve(st,hostContext){const id=st.device,s=st.s,m=hostContext.m,kind=st
    else{const a=C.samples(91,0,s.supply,v=>IntegrationBench.model(id,{...s,input:v,time:undefined}).out);add(a,"VOUT");data.xlabel="Input voltage (V)";data.ylabel="Output voltage (V)";data.mark={x:s.input,y:m.out};data.points=a;}
  }else{
    const p=id==="pmos",pw=U.isPower(id);const key=kind==="output"?"vd":"vg",unit=pw?1:1000;const lo=key==="vd"?(p?Math.min(-3,s.vd):Math.min(0,s.vd)):(p?-4:pw?0:-.25),hi=key==="vd"?(p?Math.max(0,s.vd):Math.max(pw?Math.min(4,Math.max(.6,s.vd*1.3)):3,s.vd)):(p?.25:pw?10:4);const log=kind==="transfer"&&st.logScale;
-   const read=(params,x)=>{const v=U.model(id,{...params,[key]:x}).current*unit;return log?Math.abs(v):v};
+   const sample=(params,x)=>{
+     const current=U.model(id,{...params,[key]:x}).current;
+     return {x,current,y:(log?Math.abs(current):current)*unit};
+   };
+   const tracePoints=(params,count=101)=>Array.from({length:count},(_,i)=>sample(params,lo+(hi-lo)*i/(count-1)));
    data.xlabel=kind==="output"?"Drain–source voltage (V)":"Gate–source voltage (V)";data.ylabel=(log?"|ID|": "Drain current")+" ("+(pw?"A":"mA")+")";data.log=log;
-   if(kind==="output"){const b0=Math.abs(s.vg),dir=p?-1:1;[.55,.78,1.17].forEach((v,j)=>{const gate=Math.round((Math.max(.8,b0)*v)*10)/10*dir;add(C.samples(68,lo,hi,x=>read({...s,vg:gate},x)),`${fmt(gate,1)} V`,["#b6cfc1","#8fb2b0","#7198a8"][j],false,1.5)});}
-   let points=C.samples(85,lo,hi,x=>read(s,x));add(points,kind==="output"?`${fmt(s.vg)} V (active)`:"Active bias");data.points=points;
-   st.refs.forEach((r,j)=>{if(r.id===id)add(C.samples(74,lo,hi,x=>read(r.s,x)),`Ref ${j+1}`,j?"#8c75a6":"#b6854e",true,1.8)});
-    if(st.guideId&&st.lessonReference&&kind==="transfer"){
+   if(!pw){
+     const config=st.familySettings[id+":"+kind];
+     const family=TracerFamily.build({id,plot:kind,params:s,config,log,xmin:lo,xmax:hi});
+     Object.assign(data,family);
+     if(st.guideId==="body-effect"&&!st.familyOpen&&!config)data.series=data.series.filter(trace=>trace.active);
+   }else{
+     if(kind==="output"){
+       [.55,.78,1.17].forEach((ratio,j)=>{
+         const gate=Math.min(10,Math.round(Math.max(.8,Math.abs(s.vg))*ratio*10)/10);
+         const params={...s,vg:gate};
+         add(tracePoints(params,80),`${fmt(gate,1)} V`,["#799fba","#6b84a4","#9a6893"][j],false,1.6).params=params;
+       });
+     }
+     data.points=tracePoints(s);
+     add(data.points,kind==="output"?`${fmt(s.vg)} V (active)`:"Active bias").active=true;
+   }
+   st.refs.forEach((r,j)=>{
+     if(r.id!==id)return;
+     const trace=add(tracePoints(r.s),`Ref ${j+1}`,j?"#82559d":"#ac6d20",true,1.9);
+     trace.params=r.s;
+   });
+   if(st.guideId&&st.lessonReference&&kind==="transfer"){
       const ref=st.lessonReference;
-      add(C.samples(85,lo,hi,x=>read(ref.params,x)),"VBS = 0 V reference","#93683e",true,1.8);
+      add(tracePoints(ref.params),"VBS = 0 V reference","#93683e",true,1.8).params=ref.params;
       data.readout="Reference ID "+si(ref.current,"A",3)+" at "+fmt(ref.params.vg,2)+" V · Active ID "+si(m.current,"A",3);
     }
-   data.mark={x:s[key],y:read(s,s[key])};data.xmin=lo;data.xmax=hi;
+   if(!data.mark){data.mark=sample(s,s[key]);data.xmin=lo;data.xmax=hi;}
+   if(kind==="output"&&m.overdrive>0&&s.vd*m.polarity>=0)data.landmark={x:m.vdsat,label:"Knee"};
+   if(kind==="transfer")data.landmark={x:m.vt,label:"VTH"};
  }
  return data;}
 function plotUI(st,ctx){const id=st.device,d=curve(st,ctx);st.plotData=d;const h=document.getElementById("plot-tools");
@@ -87,14 +144,30 @@ function plotUI(st,ctx){const id=st.device,d=curve(st,ctx);st.plotData=d;const h
    st.plot==="cv"?select("cvFrequency",{low:"Quasistatic",high:"High frequency"},st.cvFrequency,"C–V probe frequency")+select("cvUnits",{absolute:"µF/cm²",normalized:"C/Cox"},st.cvUnits,"Capacitance units"):
    st.plot==="transfer"&&!U.isIntegrated(id)?seg("ydomain",{linear:"Linear",log:"Log"},st.logScale?"log":"linear"):
   d.currentPlot?optionToggle("resolveSupply",st.resolveSupply,"Separate overlap and load charging"):"";
- const ui=`<div class="bench-toolrow">${selector}${optionToggle("scaleLock",st.scaleLock,"Lock plot and color scales")}</div>`;
-  if(h.dataset.signature!==ui){h.innerHTML=ui;h.dataset.signature=ui;}
+ const tune=d.controls?btn("Curve family","toggle-family","sliders","softbtn",`aria-expanded="${st.familyOpen}"`):"";
+ const ui=`<div class="bench-toolrow">${selector}${tune}<span class="filler"></span>${optionToggle("scaleLock",st.scaleLock,"Lock scales")}</div>`;
+ const extra=document.getElementById("family-tools");
+ document.getElementById("slope-metrics").innerHTML=d.metrics||"";
+ extra.hidden=!(d.controls&&st.familyOpen);
+ if(!extra.hidden){
+   if(extra.dataset.source!==d.controls){
+     extra.innerHTML=d.controls+'<div class="tf-measurements"></div>';
+     extra.dataset.source=d.controls;
+   }
+   extra.querySelector(".tf-measurements").innerHTML=d.table;
+ }
+ if(h.dataset.signature!==ui){
+    const active=h.contains(document.activeElement)?document.activeElement.dataset:null;
+    h.innerHTML=ui;h.dataset.signature=ui;
+    if(active?.act)h.querySelector(`[data-act="${active.act}"]`)?.focus({preventScroll:true});
+ }
  function render(plot,host){
    if(st.scaleLock){
      const key=[plot.xlabel,plot.ylabel,!!plot.log].join("|");
      plot.domain=st.lockedDomains[key]||(st.lockedDomains[key]=C.plotDomain(plot));
    }
    const active=host.contains(document.activeElement);
+   host.traces=plot;
    host.innerHTML=C.plot(plot);
    if(active)host.querySelector("svg")?.focus({preventScroll:true});
  }
@@ -106,15 +179,22 @@ function plotUI(st,ctx){const id=st.device,d=curve(st,ctx);st.plotData=d;const h
 function pointPanel(st,id,ctx){const p=st.probes[st.probeKey],h=document.getElementById("probe-info");if(!p||!h)return;const info=DeviceView.inspect(id,ctx,p.x,p.y),m=ctx.m;
  if(st.view==="layout"){h.innerHTML=`<h3>Section A–A′</h3><p class="context-text">Drag the cut line on the layout, then switch to the cross-section to inspect a material.</p>${valLine("Slice position",fmt(st.s.slice*100,0)+"%")}`;return}
  let out=`<div class="row-flex" style="gap:7px;margin-bottom:8px"><span class="probe-ident">Probe ${st.probeKey}</span><h3>${esc(info.region||"Silicon")}</h3></div>`;
- if(U.isCore(id)&&info.valid){const z=MosPhysics.local(id,ctx,m,info.x,info.depth);out+=valLine("Position along gate",fmt(info.x*100,1)+"%")+valLine("Depth from oxide",fmt(info.depth,1)+" nm");
- if(z.quantitative){out+=valLine("Electrostatic potential",si(z.potential,"V"))+valLine("Normal field Ey",fmt(z.normalField/1e5,2)+" kV/cm")+valLine("Lateral field Ex",fmt(z.lateralField/1e5,2)+" kV/cm");if(z.n!=null)out+=valLine("Electron density",z.n.toExponential(2)+" cm⁻³")+valLine("Hole density",z.p.toExponential(2)+" cm⁻³")+valLine("Net space charge",si(z.charge,"C/m³"))+valLine("Body doping",m.doping.toExponential(2)+" cm⁻³");}else out+=`<p class="footnote">${esc(z.validity||"Beyond the supported 1D profile.")}</p>`;}
+ if(U.isCore(id)&&info.valid&&info.terminal!=="G"){const z=MosPhysics.local(id,ctx,m,info.x,info.depth);out+=valLine("Position along gate",fmt(info.x*100,1)+"%")+valLine("Depth from oxide",fmt(info.depth,1)+" nm");
+ if(z.quantitative){
+   if(id!=="moscap"&&info.depth>=0){
+     const sheet=MosPhysics.inversionSheet(id,ctx,m,info.x)*1e5;
+     out+=valLine("Local sheet charge Qinv",fmt(sheet,2)+" nC/cm²");
+   }
+   out+=valLine("Electrostatic potential",si(z.potential,"V"))+valLine("Normal field Ey",fmt(z.normalField/1e5,2)+" kV/cm")+valLine("Lateral field Ex",fmt(z.lateralField/1e5,2)+" kV/cm");if(z.n!=null)out+=valLine("Electron density",z.n.toExponential(2)+" cm⁻³")+valLine("Hole density",z.p.toExponential(2)+" cm⁻³")+valLine("Net space charge",si(z.charge,"C/m³"))+valLine("Body doping",m.doping.toExponential(2)+" cm⁻³");}else out+=`<p class="footnote">${esc(z.validity||"Beyond the supported 1D profile.")}</p>`;}
+ else if(U.isCore(id)&&info.terminal)out+=valLine("Terminal potential",si(({S:0,G:st.s.vg,D:st.s.vd,B:st.s.vb})[info.terminal],"V"));
  else if(U.isIntegrated(id)&&Number.isFinite(info.potential))out+=valLine("Node potential",si(info.potential,"V"));
  if(st.dual){const other=st.probes[st.probeKey==="A"?"B":"A"];const b=other?DeviceView.inspect(id,ctx,other.x,other.y):null;if(b)out+=valLine("Other probe",b.region);if(b?.valid&&info.valid&&U.isCore(id)){const za=MosPhysics.local(id,ctx,m,info.x,info.depth),zb=MosPhysics.local(id,ctx,m,b.x,b.depth);if(za.quantitative&&zb.quantitative)out+=valLine("Selected − other potential",si(za.potential-zb.potential,"V"));}}
- out+=`<p class="footnote">${esc(info.detail||"")}</p><p class="probe-help">Click the section or drag the probe. Arrow keys fine-step its position.</p>`;h.innerHTML=out;}
-function readouts(id,s,m){const v=U.isIntegrated(id)?meter("Operating state",id==="bcd"?(m.permit?"Enabled":"Inhibited"):(m.pOn&&m.nOn?"Overlap":m.pOn?"Pull-up":"Pull-down"),true)+meter("Output",si(m.out,"V"))+meter(id==="cmos"?"Supply current":"Load current",si(m.current,"A"))+meter(id==="cmos"?"Input":"Driver",si(id==="cmos"?m.input:m.driver,"V")):id==="moscap"?meter("Surface state",m.region,true)+meter("Surface potential",si(m.surfaceBend,"V"))+meter("Oxide C / area",fmt(m.cox*100,3)+" µF/cm²")+meter("Gate charge / area",fmt(m.qgate*100,3)+" µC/cm²"):meter("Drain current  ID",si(m.current,"A"),true)+meter("Threshold  VTH",fmt(m.vt,2)+" V")+meter("Overdrive",fmt(m.overdrive,2)+" V")+meter("Region",m.region);document.getElementById("device-readouts").innerHTML=v;}
+ out+=`<p class="footnote">${esc(info.detail||"")}</p><p class="probe-help">Click or drag to probe. Scroll to zoom, then Shift-drag to pan. Arrow keys fine-step the probe.</p>`;h.innerHTML=out;}
+function readouts(id,s,m){const v=U.isIntegrated(id)?meter("Operating state",id==="bcd"?(m.permit?"Enabled":"Inhibited"):(m.pOn&&m.nOn?"Overlap":m.pOn?"Pull-up":"Pull-down"),true)+meter("Output",si(m.out,"V"))+meter(id==="cmos"?"Supply current":"Load current",si(m.current,"A"))+meter(id==="cmos"?"Input":"Driver",si(id==="cmos"?m.input:m.driver,"V")):id==="moscap"?meter("Surface state",m.region,true)+meter("Surface potential",si(m.surfaceBend,"V"))+meter("Oxide C / area",fmt(m.cox*100,3)+" µF/cm²")+meter("Gate charge / area",fmt(m.qgate*100,3)+" µC/cm²"):meter("Drain current  ID",si(m.current,"A"),true)+meter("Threshold  VTH",fmt(m.vt,2)+" V")+meter("Overdrive",fmt(m.overdrive,2)+" V")+meter("Region",m.region);document.getElementById("device-readouts").innerHTML=v;
+}
 function context(st,id,s,m){let txt="";if(U.isIntegrated(id))txt=m.detail;else if(U.isPower(id))txt=PowerSections.info[id].lesson;else if(id==="moscap")txt=m.mode==="accumulation"?"Negative gate bias enriches the surface with mobile holes. Compare the low- and high-frequency capacitance.":m.mode==="inversion"?"Electrons dominate the p-type surface. At low frequency minority charge can follow the gate excitation.":"The gate field repels holes. Fixed ionized acceptors build space charge beneath the oxide.";else if(Math.abs(s.vd)<1e-7&&m.channel>.1)txt="The gate forms an inversion layer. Equal source and drain potentials give zero net lateral drain current.";else if(m.pinched)txt="The drain-end inversion charge falls as local gate overdrive approaches zero. Carriers cross the high-field region and drain current continues.";else if(m.mode==="weak")txt="A small diffusion current flows below threshold. Switch the transfer curve to a logarithmic scale to inspect it.";else txt=id==="pmos"?"The negative gate bias attracts holes to the n-well surface. With negative drain bias, holes travel from source to drain.":"The positive gate bias draws electrons to the silicon–oxide interface. Drain bias drives net electron flow from source to drain.";
  if((id==="nmos"&&s.vd<0||id==="pmos"&&s.vd>0)&&m.channel>.04){txt="The named drain now supplies "+(id==="pmos"?"holes":"electrons")+" to the channel. Net carrier flow runs from the named drain toward the named source and the signed drain current reverses."}
- const note=U.isPower(id)?"Field and depletion patterns are qualitative. DC readings use a shared illustrative channel and body diode. The field references document their own geometry, boundary conditions, mesh and supported measurements.":U.isIntegrated(id)?"Terminal readings use a compact circuit model. Internal field profiles are schematic.":"Long-channel charge-sheet and 1D quasi-static electrostatics. Profiles use an ideal Si/SiO₂ stack under the gate, the gate-voltage boundary and a charge-neutral bulk. Channel contacts set the quasi-Fermi boundary from source to drain. The depth plot spans the oxide to 280 nm into Si. Junction injection and the post-pinch-off region lie outside this solution.";
+ const note=U.isPower(id)?"Field and depletion patterns are qualitative. DC readings use a shared illustrative channel and body diode. The field references document their own geometry, boundary conditions, mesh and supported measurements.":U.isIntegrated(id)?"Terminal readings use a compact circuit model. Internal field profiles are schematic.":"Within each cross-section, the drawn height follows the magnitude of local inversion charge. The display rescales high charge levels. The pinch-off location is schematic. Probe depth is measured from the oxide in model coordinates. The lab uses a long-channel charge sheet and 1D quasi-static electrostatics. Profiles use an ideal Si/SiO₂ stack under the gate, the gate-voltage boundary and a charge-neutral bulk. Channel contacts set the quasi-Fermi boundary from source to drain. The depth plot spans the oxide to 280 nm into Si. Junction injection and the post-pinch-off region lie outside this solution.";
  document.getElementById("dc-context").innerHTML=`<h3>${esc(m.state||m.region)}</h3><p class="context-text" style="margin-top:5px">${esc(txt)}</p><details style="margin-top:9px"><summary class="small" style="cursor:pointer">Model & interpretation</summary><p class="footnote">${esc(note)} ${m.junctionForward?"A body junction is forward biased. The planar channel calculation omits junction current.":""}</p></details>`;}
 window.DcStation={layout,paramsCard,plotsFor,plotUI,pointPanel,readouts,context};
 })();

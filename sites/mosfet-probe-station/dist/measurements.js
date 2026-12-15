@@ -76,7 +76,7 @@
     for (const c of lesson.controls) values[c.key] = clamp(num(raw[c.key], c.value), c.min, c.max);
     if (lesson.id === "threshold") values.drainConnection = raw.drainConnection === "tied" ? "tied" : "fixed";
     values.temp ??= 25;
-    values.device = "trench";
+    values.device = lesson.id === "threshold" ? "nmos" : "trench";
     return values;
   }
   // Insert physical landmarks as actual samples so cursor results remain exact

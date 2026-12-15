@@ -53,7 +53,7 @@
     if(cap && pos>=177 && pos<=665 && depth>=151 && depth<158) {
       return result("channel",ctx.m.region+" at the surface","The silicon surface responds to the gate field. The body contact fixes the neutral bulk potential.");
     }
-    if(/inversion|depletion/i.test(region)) return result("channel",region,
+    if(/inversion|depletion|pinch-off|accumulation/i.test(region)) return result("channel",region,
       cap?"The silicon surface stores charge under the gate. The bulk contact establishes the body bias.":
       "The gated silicon lies along the source–drain path. Its local potential and carrier density depend on bias.");
     if(/body|well/.test(region)) return result("b",region,"The bulk connects to B through its ohmic body contact. Potential can vary inside depleted silicon.");

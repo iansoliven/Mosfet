@@ -1,14 +1,20 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f4f7f6"><meta name="description" content="Explore MOSFET structure, carriers and fields with an interactive silicon cross-section, curve tracer and switching oscilloscope.">
+<meta name="theme-color" content="#102538"><meta name="description" content="Sweep bias on a live silicon section, trace device curves, measure switching energy, and log simulated ATE results.">
 <title>MOSFET Probe Station · Silicon Lab</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23086558'/%3E%3Cpath d='m7 15 13-7 13 7-13 7Zm0 5 13 7 13-7M7 25l13 7 13-7' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="station.css">
+<link rel="stylesheet" href="instruments.css">
 </head><body>
 <header class="mast"><div class="mast-in">
 <a href="#station" class="brand" aria-label="Silicon Lab probe station"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="m5 13 13-7 13 7-13 7Zm0 5 13 7 13-7M5 23l13 7 13-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="m13 13 5-2.8 5 2.8-5 2.8Z" fill="currentColor"/></svg></span>Silicon Lab</a>
-<nav class="mainnav" aria-label="Instruments"><button data-nav="station">Probe station</button><button data-nav="switching">Switching bench</button><button data-nav="ate">ATE measurements</button><button data-nav="fields">Field references</button></nav>
+<nav class="mainnav" aria-label="Instruments">
+  <button data-nav="station"><span data-icon="cross"></span>Probe station</button>
+  <button data-nav="switching"><span data-icon="scope"></span>Switching bench</button>
+  <button data-nav="ate"><span data-icon="circuit"></span>ATE measurements</button>
+  <button data-nav="fields"><span data-icon="field"></span>Field references</button>
+</nav>
 <button class="guide-top" data-act="guide"><span data-icon="book"></span><span>Lab guide</span></button>
 </div></header>
 <main id="main"><div class="work-area">
@@ -18,7 +24,12 @@
 </div></main>
 <dialog id="guide" aria-labelledby="guide-title"><div id="guide-content"></div></dialog>
 <dialog id="bcd-dialog" aria-labelledby="bcd-dialog-title"><div class="dialog-head"><h2 id="bcd-dialog-title">Bulk BCD substrate coupling</h2><button type="button" class="btn" data-act="closecoupling">Close</button></div><div id="bcd-coupling-host" data-independent></div></dialog>
+<dialog id="record-book" aria-labelledby="record-title"></dialog>
 <div id="toast" aria-live="polite"></div>
 <noscript><p>Enable JavaScript to turn the controls and inspect the silicon.</p></noscript>
-<script src="physics.js"></script><script src="power.js"></script><script src="integration.js"></script><script src="switching.js"></script><script src="measurements.js"></script><script src="lessons.js"></script><script src="sections.js"></script><script src="charts.js"></script><script src="workbench-ui.js"></script><script src="silicon-view.js"></script><script src="dc.js"></script><script src="benches.js"></script><script src="topology-view.js"></script><script src="field-reference.js"></script><script src="junction-reference.js"></script><script src="recovery-reference.js"></script><script src="bcd-coupling.js"></script><script src="measurement-inspector.js"></script><script src="ate-review.js"></script><script src="station.js"></script>
+<script src="physics.js"></script><script src="power.js"></script><script src="integration.js"></script><script src="switching.js"></script><script src="measurements.js"></script><script src="lessons.js"></script><script src="sections.js"></script><script src="charts.js"></script><script src="workbench-ui.js"></script><script src="optics.js"></script><script src="silicon-view.js"></script><script src="sweep.js"></script>
+<script src="tracer-family.js"></script>
+<script src="energy.js"></script>
+<script src="records.js"></script>
+<script src="dc.js"></script><script src="benches.js"></script><script src="topology-view.js"></script><script src="field-reference.js"></script><script src="junction-reference.js"></script><script src="recovery-reference.js"></script><script src="bcd-coupling.js"></script><script src="measurement-inspector.js"></script><script src="ate-review.js"></script><script src="station.js"></script>
 </body></html>

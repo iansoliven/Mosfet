@@ -16,6 +16,7 @@ function switchDevice(s){return Object.hasOwn(powerCells,s.sw.device)?s.sw.devic
 function scopeLayout(s){const f=s.fixture,allowed=SW.availableTraces[f];return `<div class="instrument-grid"><div class="column left"><section class="card">${header("Oscilloscope","scope",select("fixture",fixtures,f,"Switching fixture"))}<div class="scope-stage inner-stage"><div class="stage-top"><span><i class="lamp"></i>TIME DOMAIN</span><span id="scope-runstats"></span></div><div id="scope-mount"></div><div class="stage-legend">${U.legend(s.channels.filter(k=>allowed.includes(k)).map(k=>[SW.traces[k].label,SW.traces[k].color]))}</div></div>
 <div class="bench-toolrow"><label>Cycles</label>${seg("cycles",{"1":"1","4":"4","12":"12"},String(s.cycles))}${btn(s.edgeZoom?"Full record":"Zoom to edge","edgezoom","zoom","btn")}<span class="filler"></span>${seg("cursor",{A:"A",B:"B"},s.scopeKey)} ${btn(s.dualTime?"Hide B":"Add cursor B","dualTime",null,"btn")}</div>
 <div class="readouts" id="scope-meters"></div><div class="vizline"><span>Point to inspect. Drag to hold an instant. Use ← and → to step.</span></div>
+<section id="energy-panel" aria-label="Drain energy measurement"></section>
 <details class="accordion" ${s.traceOpen?"open":""} data-details="traces"><summary>Scope channels</summary><div class="scope-options">${allowed.map(k=>`<label class="toggle"><input type="checkbox" data-trace="${k}" ${s.channels.includes(k)?"checked":""}>${esc(SW.traces[k].name)}</label>`).join("")}</div></details></section>
 <section class="card">${header("Silicon at the cursor","layers")}<div class="bench-toolrow"><label class="row-flex"><span class="small">Power cell</span>${select("switchDevice",powerCells,switchDevice(s),"Power cell")}</label></div><div id="scene-host"></div><div id="layer-host"></div><div class="s-context" id="switch-observe"></div></section>
 <section class="card">${header("Gate–drain coupling","curve")}<div class="context-body" id="scope-coupling"></div></section></div>
@@ -25,7 +26,7 @@ function scopeLayout(s){const f=s.fixture,allowed=SW.availableTraces[f];return `
 function calcWindow(s){if(s.dragWindow)return s.dragWindow;const T=SW.period(s.sw),span=T*s.cycles;if(s.edgeZoom&&s.zoomRange)return s.zoomRange;const start=Math.max(0,Math.floor(s.time/span)*span);return{start,end:start+span}}
 function scopeFrame(s){const win=calcWindow(s),allowed=s.channels.filter(k=>SW.availableTraces[s.fixture].includes(k));
  const key=[s.fixture,JSON.stringify(s.sw),s.cycles,win.start,win.end,allowed.join(",")].join("/");
- if(s.scopeCache?.key!==key){const values=SW.sampleWindow(s.fixture,win.start,win.end,s.sw,s.cycles===12?740:490);const lines=allowed.map(k=>({...SW.traces[k],key:k,name:SW.traces[k].label,points:values.map(v=>({x:v.time,y:v[k]||0}))}));s.scopeCache={key,values,lines,win,html:C.scope(lines,{...win,cursor:s.time})};const node=document.querySelector("#scope-mount");if(node)node.innerHTML=s.scopeCache.html;}
+ if(s.scopeCache?.key!==key){const values=SW.sampleWindow(s.fixture,win.start,win.end,s.sw,s.cycles===12?740:490);const lines=allowed.map(k=>({...SW.traces[k],key:k,name:SW.traces[k].label,points:k==="power"?SwitchEnergy.powerTrace(s.fixture,s.sw,win.start,win.end):values.map(v=>({x:v.time,y:v[k]||0}))}));s.scopeCache={key,values,lines,win,html:C.scope(lines,{...win,cursor:s.time})};const node=document.querySelector("#scope-mount");if(node)node.innerHTML=s.scopeCache.html;}
  return s.scopeCache;}
 function closestEdge(s){const T=SW.period(s.sw),b=Math.max(0,s.time-.55*T),e=s.time+.6*T,all=SW.sampleWindow(s.fixture,b,e,s.sw,700);let best=null,score=-1;for(let i=1;i<all.length;i++){const a=all[i-1],v=all[i],ds=Math.abs(v.vd-a.vd)/(v.time-a.time);const weight=1+3*Math.abs(v.time-s.time)/T;if(ds/weight>score){best=v.time;score=ds/weight}}const w=Math.max(T*.065,Math.min(T*.35,(s.sw.rg+2)*8e-9));return {start:Math.max(0,best-w/2),end:Math.max(0,best-w/2)+w,center:best};}
 function couplingComparison(s,time,selected){
@@ -60,10 +61,14 @@ function switchRead(s,host,draw=true){const cache=scopeFrame(s),selected=s.dualT
    valLine("Total gate charge QG",si(v.driverCharge,"C"))+valLine("Miller charge QGD",si(v.driverQgd,"C"))+
    '<p class="footnote">QG is signed relative to zero gate bias. QGD is the portion associated with drain slew in the gate-charge model.</p>';
  document.getElementById("scope-coupling").innerHTML=couplingComparison(s,time,v);
+ const panel=document.getElementById("energy-panel");
+ const action=panel.contains(document.activeElement)?document.activeElement.dataset.act:null;
+ panel.innerHTML=SwitchEnergy.panel(s,v);
+ if(action)panel.querySelector(`[data-act="${action}"]`)?.focus({preventScroll:true});
  if(draw){const id=switchDevice(s),p={...U.defaults(id),vg:v.vg,vd:v.vd,temp:s.sw.temp};const m={...U.powerModel(id,p),current:v.id,diode:v.diode,channelCurrent:v.channel,region:v.state};host(id,p,m,{active:v.active},v);
  document.getElementById("fixture-image").innerHTML=SW.circuit(s.fixture,v,s.sw);document.getElementById("fixture-info").innerHTML=`<p class="context-text">${esc(SW.fixtures[s.fixture].description)}</p><p class="footnote">${esc(SW.fixtures[s.fixture].assumption||"")}</p>`;}}
 function ateLayout(s){const d=Measurements.list.find(x=>x.id===s.test);return `<div class="instrument-grid"><div class="column left"><section class="card">${header("Measurement trace","curve",select("test",Object.fromEntries(Measurements.list.map(v=>[v.id,v.name])),d.id,"ATE measurement"))}
-<div class="readout-copy" id="ate-plot-title"></div><div class="plotwrap" id="plot-mount"></div><div class="plot-footer" id="ate-plot-footer"><span class="plot-key"><i></i> Swept measurement</span><span>Click or drag the cursor to inspect a sample</span></div><div class="readouts" id="ate-meters"></div></section>
+<div class="readout-copy" id="ate-plot-title"></div><div class="plotwrap" id="plot-mount"></div><div class="plot-footer" id="ate-plot-footer"><span class="plot-key"><i></i> Swept measurement</span><span>Click or drag the cursor to inspect a sample</span></div><div class="readouts" id="ate-meters"></div><section id="log-panel" aria-label="Log extraction and check limits"></section></section>
 <section class="card">${header("Silicon at the test point","layers")}<div id="scene-host"></div><div id="layer-host"></div><div class="s-context" id="ate-observe"></div></section></div>
 <div class="column right"><section class="card">${header("Test conditions","sliders",btn("Reset","reset","reset","softbtn"))}<div class="controls-body">${d.id==="threshold"?'<label class="optrow">Drain connection <span class="selectbox"><select id="ate-drain-connection"><option value="fixed">Fixed VDS · 100 mV</option><option value="tied">Gate tied to drain</option></select></span></label>':""}${drawControls(d.controls,s.ateParams,"ate")}</div></section>
 <section class="card">${header("Force & measure","circuit")}<div class="context-body"><h3>Force</h3><p class="context-text" id="ate-force-text">${esc(d.force)}</p><h3 style="margin-top:10px">Measure</h3><p class="context-text">${esc(d.measure)}</p></div></section>
@@ -87,7 +92,12 @@ function ateRead(s,host){const key=s.test+JSON.stringify(s.ateParams);if(s.ateCa
  document.getElementById("ate-meters").innerHTML=meter(r.label,r.readout,true)+meter("Gate bias",si(p.vg,"V"))+meter("Drain bias",si(p.vd,"V"))+meter("Drain current",si(p.id,"A"));
  document.getElementById("ate-observe").innerHTML=`<b>${esc(r.highlight)}</b><p class="context-text">${esc(p.caption||r.explanation)}</p>`;
  document.getElementById("ate-extraction").innerHTML=`<h3>${esc(r.readout)}</h3><p class="context-text">${esc(r.explanation)}</p><p class="footnote">${esc(r.conditions)}</p><p class="footnote">${esc(r.modelNote)}</p><p class="footnote"><a href="${esc(r.reference.url)}" target="_blank" rel="noopener">${esc(r.reference.title)}</a></p>`;
+ LabRecords.panel(s);
  const id=r.device||"trench",params={...U.defaults(id),vg:p.vg,vd:p.vd,vb:p.vb||0,temp:s.ateParams.temp??25,...(s.test==="threshold"?{width:2000}:{})};
- const base=U.model(id,params),m={...base,current:p.id,...(p.diode!=null?{diode:p.diode}:{}),...(p.channel!=null?{channelCurrent:p.channel}:{})};host(id,params,m,{},p);}
+ const m=U.model(id,params);
+ m.current=p.id;
+ if(p.diode!=null)m.diode=p.diode;
+ if(p.channel!=null)m.channelCurrent=p.channel;
+ host(id,params,m,{},p);}
 window.ExperimentBenches={scopeLayout,switchRead,scopeFrame,closestEdge,calcWindow,ateLayout,ateRead,speed};
 })();

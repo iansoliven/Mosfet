@@ -167,6 +167,15 @@
     return b.low+clamp(b.overdrive-inverseSmooth(effective,2*b.nUt),0,top);
   }
 
+  // Use the same quasi-Fermi profile and weak-inversion smoothing as qsrc and qdr.
+  // This is the mobile sheet term of the long-channel model, in C/m².
+  function inversionSheet(id, s, m, fraction) {
+    if (!privateData.has(m)) m = model(id,s);
+    const b = privateData.get(m);
+    const drop = b.cap ? 0 : channelVoltage(b,clamp(fraction,0,1)) - b.low;
+    return -b.pol * b.cox * smoothPositive(b.overdrive - drop,b.nUt);
+  }
+
   function column(b, index) {
     if (b.cap) index = 0;
     if (b.columns.has(index)) return b.columns.get(index);
@@ -269,7 +278,7 @@
     return {low,high,cox:b.cox,lowNorm:low/b.cox,highNorm:high/b.cox,
             area:b.W*b.L,totalLow:low*b.W*b.L,totalHigh:high*b.W*b.L};
   }
-  const api={model,local,cv,units:{current:"A",vt:"V",qsrc:"C/m²",qdr:"C/m²",
+  const api={model,local,cv,inversionSheet,units:{current:"A",vt:"V",qsrc:"C/m²",qdr:"C/m²",
     cox:"F/m²",potential:"V referenced to source",normalField:"V/m into Si",
     lateralField:"V/m from S to D",n:"cm⁻³",p:"cm⁻³",charge:"C/m³",band:"eV vs body Fermi level"}};
   host.MosPhysics=api;

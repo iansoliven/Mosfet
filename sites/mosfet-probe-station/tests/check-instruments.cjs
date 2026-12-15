@@ -1,0 +1,256 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const {pathToFileURL} = require("node:url");
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const input = process.argv[2] || "dist/index.html";
+const url = /^https?:/.test(input) ? input : pathToFileURL(path.resolve(input)).href;
+
+async function inspect(browser) {
+  const page = await browser.newPage({viewport:{width:1366,height:900}, reducedMotion:"reduce"});
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.setDefaultTimeout(7000);
+  const get = selector => page.locator(selector);
+  const act = key => get(`[data-act="${key}"]`).first().click();
+  const choose = (key, value) => get(`[data-select="${key}"]`).selectOption(value);
+  const nav = name => get(`[data-nav="${name}"]`).click();
+  const control = key => get(`[data-num=s][data-key="${key}"]`);
+  const volts = async key => Number(await control(key).inputValue());
+  const frame = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  async function exportRows(action="export-data") {
+    const [download] = await Promise.all([page.waitForEvent("download"), act(action)]);
+    const csv = fs.readFileSync(await download.path(), "utf8");
+    assert.match(download.suggestedFilename(), /^MOSFET-.*\.csv$/);
+    assert.doesNotMatch(csv, /NaN|undefined|Infinity/);
+    const rows = csv.trim().split("\r\n");
+    assert.ok(rows.length>1);
+    return rows;
+  }
+  await page.goto(url);
+  assert.match(await get("[data-landmark]").textContent(),/Knee 2 V/);
+  await act("sweep-first");
+  assert.equal(await volts("vd"),0);
+  assert.match(await get("#page-intro").innerText(),/zero/);
+  const silicon=get("#silicon-view");
+  const lens=mode=>get(`[data-lens="${mode}"]`);
+  const zoom=async()=>Number(await get("#lens-power").inputValue());
+  const windowX=()=>silicon.evaluate(el=>el.viewBox.baseVal.x);
+  const sheetHeight=()=>get("#sample-art [data-channel] path").first().evaluate(el=>el.getBBox().height);
+  const probeText=()=>get("#probe-info").innerText();
+  const probeReadings=await probeText(), meters=await get("#device-readouts").innerText();
+  assert.equal(await get("#sheet-gain").inputValue(),"3");
+  const initialHeight=await sheetHeight();
+  for(const gain of [1,5]){
+    await get("#sheet-gain").fill(String(gain));
+    await frame();
+    assert.ok(Math.abs(await sheetHeight()-initialHeight*gain/3)<.02);
+    assert.equal(await probeText(),probeReadings);
+    assert.equal(await get("#device-readouts").innerText(),meters);
+  }
+  await lens("channel").click();
+  assert.ok(await zoom()>1 && await get("#lens-map").isVisible());
+  const atChannel=await windowX();
+  assert.ok(atChannel>0 && atChannel<249);
+  await get("#lens-power").fill("4.3");
+  assert.equal(await zoom(),4.3);
+  const rect=await silicon.boundingBox();
+  const x=rect.x+rect.width*.55, y=rect.y+rect.height*.5;
+  const modelX=()=>silicon.evaluate((svg,point)=>new DOMPoint(...point).matrixTransform(svg.getScreenCTM().inverse()).x,[x,y]);
+  await page.mouse.move(x,y);
+  const anchor=await modelX();
+  await page.mouse.wheel(0,-125);
+  await page.waitForFunction(()=>Number(document.querySelector("#lens-power").value)>4.3);
+  assert.ok(Math.abs(await modelX()-anchor)<.2,"wheel zoom preserves pointer location");
+  const beforePan=await windowX();
+  await page.keyboard.down("Shift");
+  await page.mouse.down();
+  await page.mouse.move(x+65,y,{steps:4});
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  assert.ok(await windowX()<beforePan);
+  await get("#lens-map").click({position:{x:12,y:14}});
+  assert.ok(await windowX()<100);
+  assert.equal(await probeText(),probeReadings);
+  await silicon.press("c");
+  assert.ok(Math.abs(await windowX()-atChannel)<.01);
+  const target=await silicon.evaluate(svg=>{
+    const pt=new DOMPoint(420,151+5*2).matrixTransform(svg.getScreenCTM());
+    return [pt.x,pt.y];
+  });
+  await page.mouse.click(...target);
+  assert.match(await probeText(),/Inversion layer/);
+  const depth=Number((await probeText()).match(/Depth from oxide\s+([\d.]+) nm/)[1]);
+  assert.ok(Math.abs(depth-4.7)<.35,"zoom and height invert to model depth");
+  await get("#lens-power").fill("8");
+  assert.ok(await lens("plus").isDisabled());
+  await silicon.press("0");
+  assert.equal(await zoom(),1);
+  assert.ok(await get("#lens-map").isHidden());
+  await get("[data-option=zeroOutline]").uncheck();
+  assert.equal(await get("[data-zero-outline]").count(),0);
+  await get("[data-option=zeroOutline]").check();
+  await get("#sheet-gain").fill("3");
+  await frame();
+  assert.equal(await volts("vd"),0);
+  assert.equal(await volts("vg"),3);
+  console.log("Channel gain, zoom, pan, overview, and physical probe coordinates passed.");
+  await act("sweep-target");
+  assert.equal(await volts("vd"),2);
+  assert.ok(await get("[data-pinchoff]").isVisible());
+  assert.equal(await get("[data-zero-outline]").evaluate(line=>line.getTotalLength()),342);
+  await act("snapshot");
+  await act("sweep-last");
+  assert.ok(await get("#sample-art [data-pinchoff] rect").evaluate(r=>r.width.baseVal.value>40));
+  assert.match(await get(".compare-delta").innerText(),/ΔID.*ΔVTH/);
+  await act("remove-ref");
+  assert.equal(await get(".compare-delta").count(),0);
+  await act("probe-drain");
+  assert.match(await get("#probe-info").innerText(),/Pinch-off region/);
+  await act("probe-source");
+  assert.match(await get("#probe-info").innerText(),/Inversion layer/);
+  await act("focus-view");
+  assert.equal(await get(".mast").isVisible(),false);
+  await page.keyboard.press("Escape");
+  assert.equal(await get(".mast").isVisible(),true);
+  await choose("sweepAxis","vg");
+  await act("sweep-target");
+  assert.equal(await volts("vg"),1);
+  await act("sweep-loop");
+  await act("sweep-play");
+  await page.waitForFunction(()=>Number(document.querySelector("#sweep-position").value)>40);
+  await act("sweep-play");
+  const paused = await volts("vg");
+  await page.waitForTimeout(150);
+  assert.equal(await volts("vg"),paused);
+  await act("sweep-play");
+  await page.waitForFunction(v=>Number(document.querySelector("[data-num=s][data-key=vg]").value)>v,paused);
+  await act("sweep-play");
+  await act("sweep-loop");
+  await act("reset");
+  await choose("sweepAxis","vd");
+  await act("toggle-family");
+  const field = name => get(`[data-tf-key="${name}"]`);
+  await field("count").fill("6");
+  await field("count").press("Tab");
+  assert.equal(await get(".tf-table tbody tr").count(),7);
+  await get("[data-tf-apply]").first().click();
+  await frame();
+  assert.equal(await volts("vg"),1);
+  assert.equal(await get(".tf-table tbody tr").count(),6);
+  const plot = get("#plot-mount .plot-svg");
+  await plot.hover();
+  assert.equal(await get(".plot-tip div").count(),6);
+  assert.equal(await volts("vd"),.1);
+  await plot.click();
+  await frame();
+  assert.ok(await volts("vd")>1);
+  await choose("device","pmos");
+  await choose("sweepAxis","vg");
+  await act("sweep-last");
+  assert.equal(await volts("vg"),-4);
+  await field("variable").selectOption("temp");
+  await field("stop").fill("100");
+  await field("stop").press("Tab");
+  await get('[data-set="ydomain"][data-value="log"]').click();
+  const family = await exportRows();
+  assert.match(family[0],/signed_ID_A/);
+  assert.ok(family.length>=401);
+  assert.ok(family.some(line=>line.includes("T 100") && line.includes('"temp"":100')));
+  assert.ok(family.slice(1).some(line=>Number(line.split(",")[6])>0 && Number(line.split(",")[7])<0));
+  for (const device of ["moscap","cmos","bcd","trench","ldmos"]) {
+    await choose("device",device);
+    await act("sweep-first");
+    await act("sweep-last");
+    assert.equal(await get("#sweep-position").inputValue(),"1000");
+  }
+  console.log("Sweeps, pause/resume, physical probes, curve inspection, curve families and signed PMOS export passed.");
+  await nav("switching");
+  for (const fixture of ["inductive","resistive"]) {
+    await choose("fixture",fixture);
+    for (const edge of ["on","off"]) {
+      await act("energy-"+edge);
+      assert.match(await get(".drain-energy .meter").first().innerText(),new RegExp("E"+edge));
+      assert.ok(await get("[data-interval]").isVisible());
+      assert.match(await get(".drain-energy .meter").first().innerText(),/J/);
+      const current=get('[data-num=sw][data-key=load]');
+      const load=edge==="on"?7:4;
+      await current.fill(String(load));
+      await current.press("Tab");
+      await frame();
+      const values = await exportRows();
+      const header = values[0].split(",");
+      assert.ok(header.includes('"power_W"'));
+      const [vd,id,power] = ["vd_V","id_A","power_W"].map(field=>header.indexOf('"'+field+'"'));
+      for(const cursor of ["A","B"]){
+        const line = values.find(line=>line.includes(',"'+cursor+'",'));
+        assert.ok(line, `No cursor ${cursor} in ${fixture} CSV`);
+        const row=line.split(",");
+        assert.ok(Math.abs(Number(row[power])-Number(row[vd])*Number(row[id]))<1e-7);
+        if(cursor===(edge==="on"?"A":"B"))assert.ok(Math.abs(Number(row[id])-.1*load)<1e-6);
+        const energy=Number(row[header.indexOf('"net_J"')]);
+        assert.ok(energy>0);
+        assert.equal(row[header.indexOf('"window"')],'"'+edge+'"');
+      }
+    }
+  }
+  for (const fixture of ["recovery","buck"]) {
+    await choose("fixture",fixture);
+    assert.equal(await get("[data-act=energy-on]").count(),0);
+    await act("dualTime");
+    assert.match(await get(".drain-energy").innerText(),/Net energy/);
+    assert.match((await exportRows())[0],/power_W/);
+  }
+  console.log("Power, both automatic edge windows, manual energy, cursor positions and four scope exports passed.");
+  await nav("ate");
+  const low=get("[data-limit=min]"), high=get("[data-limit=max]");
+  await low.fill("2");
+  await high.fill("1");
+  assert.ok(await get("[data-act=log-result]").isDisabled());
+  await low.fill("0");
+  assert.equal(await get("#record-status").innerText(),"Fail");
+  await act("log-result");
+  await get("#ate-drain-connection").selectOption("tied");
+  await high.fill("2");
+  assert.equal(await get("#record-status").innerText(),"Pass");
+  await act("log-result");
+  for(const test of ["threshold","ron","leakage","diode","gatecharge","recovery"]){
+    await choose("test",test);
+    const rows=await exportRows();
+    assert.match(rows[0],/result_unit/);
+    assert.ok(rows[1].includes(test));
+    if(test==="threshold"){
+      assert.ok(rows[1].includes('"device"":""nmos""'));
+      continue;
+    }
+    assert.equal(await get("#record-status").innerText(),"No limits");
+    await act("log-result");
+  }
+  await act("view-log");
+  const log=await exportRows("export-log");
+  assert.equal(log.length,8);
+  assert.match(log[1],/"Fail"/);
+  assert.match(log[2],/"Pass"/);
+  await get('[data-act="recall-entry"][data-index="1"]').click();
+  assert.equal(await get("#ate-drain-connection").inputValue(),"tied");
+  assert.equal(await high.inputValue(),"2");
+  assert.equal(await get("#record-status").innerText(),"Pass");
+  await page.setViewportSize({width:320,height:830});
+  await act("view-log");
+  const overflow=()=>page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
+  assert.equal(await overflow(),false);
+  await act("close-log");
+  await nav("station");
+  await choose("device","pmos");
+  assert.equal(await overflow(),false);
+  await nav("switching");
+  assert.equal(await overflow(),false);
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log("Six ATE exports, full-precision decisions, logging, recall and narrow-screen controls passed.");
+}
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined});
+  try {await inspect(browser);} finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
